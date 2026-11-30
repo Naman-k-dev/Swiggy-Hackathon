@@ -45,13 +45,13 @@ export function Navbar() {
     ? cartItems.filter((i) => i.session_id === activeSession.id).length
     : 0;
 
-  // 5 core student navigation sections with unique hrefs/keys
+  // 5 core student navigation sections with unique ids/keys
   const navLinks = [
-    { label: 'Home', href: '/dashboard', icon: LayoutDashboard },
-    { label: 'Circles', href: '/dashboard#circles', icon: Users },
-    { label: 'Orders', href: '/dashboard#orders', icon: ShoppingBag },
-    { label: 'Explore', href: '/dashboard#buddymatch', icon: Compass },
-    { label: 'Profile', href: '/dashboard#security', icon: User },
+    { id: 'home', label: 'Home', href: '/dashboard', icon: LayoutDashboard },
+    { id: 'circles', label: 'Circles', href: '/dashboard#circles', icon: Users },
+    { id: 'orders', label: 'Orders', href: '/dashboard#orders', icon: ShoppingBag },
+    { id: 'explore', label: 'Explore', href: '/dashboard#buddymatch', icon: Compass },
+    { id: 'profile', label: 'Profile', href: '/dashboard#security', icon: User },
   ];
 
   // Check if user is admin of any circle (organizer-level access)
@@ -84,7 +84,7 @@ export function Navbar() {
                   const Icon = link.icon;
                   return (
                     <Link
-                      key={link.label}
+                      key={link.id}
                       href={link.href}
                       className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
                         isActive
@@ -302,7 +302,7 @@ export function Navbar() {
                     const isActive = pathname === link.href;
                     return (
                       <Link
-                        key={link.label}
+                        key={link.id}
                         href={link.href}
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
