@@ -12,16 +12,16 @@ import {
   ShoppingBag,
   Clock,
   Sparkles,
-  ArrowRight,
-  TrendingDown,
   Calendar,
   AlertCircle,
   Database,
   CheckCircle2,
-  Shield,
   Search,
   Lock,
   FlaskConical,
+  UserPlus,
+  History,
+  ExternalLink,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -55,6 +55,9 @@ export default function DashboardPage() {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [pilotLabOpen, setPilotLabOpen] = useState(false);
+  const [joinModalOpen, setJoinModalOpen] = useState(false);
+  const [inviteCodeInput, setInviteCodeInput] = useState('');
+  const [joinError, setJoinError] = useState<string | null>(null);
 
   const handleImportDemo = () => {
     importDemoData();
@@ -67,21 +70,10 @@ export default function DashboardPage() {
       router.replace('/auth');
     }
 
-    const handleOpenBuddyMatch = () => {
-      setBuddyMatchOpen(true);
-    };
-
-    const handleOpenSecurity = () => {
-      setSecurityOpen(true);
-    };
-
-    const handleOpenPrivacy = () => {
-      setPrivacyOpen(true);
-    };
-
-    const handleOpenPilotLab = () => {
-      setPilotLabOpen(true);
-    };
+    const handleOpenBuddyMatch = () => setBuddyMatchOpen(true);
+    const handleOpenSecurity = () => setSecurityOpen(true);
+    const handleOpenPrivacy = () => setPrivacyOpen(true);
+    const handleOpenPilotLab = () => setPilotLabOpen(true);
 
     window.addEventListener('open-buddymatch', handleOpenBuddyMatch);
     window.addEventListener('open-security', handleOpenSecurity);
@@ -98,20 +90,7 @@ export default function DashboardPage() {
 
   const userCircles = getUserCircles();
   const userOrders = getOrdersForUser();
-  const waivedOrdersCount = userOrders.filter((o) => o.delivery_fee_paise === 0).length;
-  const estimatedDeliverySavedPaise = waivedOrdersCount * 3000;
-
-  const [joinModalOpen, setJoinModalOpen] = useState(false);
-  const [inviteCodeInput, setInviteCodeInput] = useState('');
-  const [joinError, setJoinError] = useState<string | null>(null);
-
-  // Today's formatted date
-  const todayFormatted = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const recentOrder = userOrders[0] || null;
 
   // Check if any circle has an active ordering session
   const activeSessionCircle = userCircles.find((c) => {
@@ -142,35 +121,39 @@ export default function DashboardPage() {
     }
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 bg-[#FAFAF8] dark:bg-slate-950 min-h-screen transition-colors">
-      {/* Background Glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-orange-200/20 dark:from-orange-500/10 via-transparent to-transparent blur-[120px] -z-10 pointer-events-none rounded-full" />
+  // Today's formatted date
+  const todayFormatted = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 
-      {/* 1. Header & Welcome Area */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-charcoal-200/60 dark:border-slate-800">
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 bg-[#FAFAF8] dark:bg-slate-950 min-h-screen transition-colors">
+      {/* Compact Header */}
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-charcoal-200/60 dark:border-slate-800">
         <div>
-          <div className="inline-flex items-center gap-2 glass-pill dark:bg-slate-900 dark:border-slate-800 px-3 py-1 rounded-full text-xs font-semibold text-charcoal-700 dark:text-slate-300 mb-3">
-            <Calendar className="w-3.5 h-3.5 text-swiggy-orange" />
-            <span>{todayFormatted}</span>
-            <span className="text-charcoal-300 dark:text-slate-700">•</span>
-            <span className="text-charcoal-700 dark:text-slate-200 font-bold">{currentUser.college}</span>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-swiggy-orange flex items-center justify-center text-white font-black text-lg">
+              S
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black text-charcoal-900 dark:text-white tracking-tight">
+              Welcome back, {currentUser.full_name.split(' ')[0]}! 👋
+            </h1>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-charcoal-900 dark:text-white tracking-tight flex items-center gap-2">
-            Welcome back, {currentUser.full_name.split(' ')[0]}! 👋
-          </h1>
-          <p className="text-xs sm:text-sm text-charcoal-500 dark:text-slate-400 mt-1">
-            Manage your food circles, coordinate meals, and save delivery costs with classmates.
+          <p className="text-xs text-charcoal-500 dark:text-slate-400 mt-0.5">
+            {currentUser.college} • {todayFormatted}
           </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            size="md"
+            size="sm"
             onClick={() => setPilotLabOpen(true)}
-            className="glass-pill dark:bg-slate-900 dark:border-orange-500/30 text-swiggy-orange hover:bg-orange-50 dark:hover:bg-orange-500/10 rounded-2xl gap-1.5 text-xs font-bold"
+            className="glass-pill dark:bg-slate-900 dark:border-orange-500/30 text-swiggy-orange hover:bg-orange-50 dark:hover:bg-orange-500/10 rounded-xl gap-1 text-xs font-bold h-8 px-3"
             title="Campus Pilot Lab — Student Empirical Research & Telemetry"
           >
             <FlaskConical className="w-3.5 h-3.5 text-swiggy-orange" />
@@ -179,492 +162,267 @@ export default function DashboardPage() {
 
           <Button
             variant="outline"
-            size="md"
+            size="sm"
             onClick={handleImportDemo}
-            className="glass-pill dark:bg-slate-900 dark:border-orange-500/30 text-swiggy-orange hover:bg-orange-50 dark:hover:bg-orange-500/10 rounded-2xl gap-1.5 text-xs font-bold"
+            className="glass-pill dark:bg-slate-900 dark:border-orange-500/30 text-swiggy-orange hover:bg-orange-50 dark:hover:bg-orange-500/10 rounded-xl gap-1 text-xs font-bold h-8 px-3"
             title="Pre-populate mock campus squads and active carts for judging"
           >
             {demoLoadedMsg ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="text-emerald-600 dark:text-emerald-400">Demo Loaded!</span>
+                <span className="text-emerald-600 dark:text-emerald-400">Loaded!</span>
               </>
             ) : (
               <>
                 <Database className="w-3.5 h-3.5 text-swiggy-orange" />
-                <span>{hasDemoData ? 'Re-import Demo Data' : 'Import Demo Data'}</span>
+                <span>{hasDemoData ? 'Reload Demo' : 'Import Demo'}</span>
               </>
             )}
           </Button>
 
           <Button
             variant="outline"
-            size="md"
+            size="sm"
             onClick={() => setJoinModalOpen(true)}
-            className="glass-pill dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 rounded-2xl gap-2 text-xs font-bold"
+            className="glass-pill dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 rounded-xl gap-1.5 text-xs font-bold h-8 px-3"
           >
-            <KeyRound className="w-4 h-4 text-charcoal-600 dark:text-slate-400" />
-            Join Circle
+            <KeyRound className="w-3.5 h-3.5 text-charcoal-600 dark:text-slate-400" />
+            <span>Join Circle</span>
           </Button>
 
           <Link href="/circles/create">
-            <Button size="md" className="rounded-2xl gap-2 text-xs font-bold shadow-highlight bg-gradient-to-r from-swiggy-orange to-orange-600 text-white border-none">
-              <Plus className="w-4 h-4" />
-              Create Circle
+            <Button size="sm" className="rounded-xl gap-1.5 text-xs font-bold bg-gradient-to-r from-swiggy-orange to-orange-600 text-white border-none h-8 px-3">
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create</span>
             </Button>
           </Link>
         </div>
-      </div>
+      </header>
 
-      {/* Cloud Migration Transparency Notice */}
-      {supabaseSchemaStatus === 'migrations_missing' && !isDemoMode && (
-        <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold text-amber-900 dark:text-amber-200">
-                Supabase Auth Live • Database Schema Migrations Pending
-              </p>
-              <p className="text-amber-800/90 dark:text-amber-300/90 mt-0.5">
-                Signed-in account authentication is active via Supabase, while shared circles and carts currently persist in this browser until SQL migrations in <code className="font-mono">supabase/migrations/</code> are applied.
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleImportDemo}
-            className="rounded-xl text-xs font-bold border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 whitespace-nowrap"
-          >
-            Load Sample Sandbox
-          </Button>
-        </div>
-      )}
-
-      {/* CircleMatch AI Feature Spotlight Banner */}
-      <div className="rounded-[2.5rem] bg-gradient-to-r from-orange-500 via-amber-500 to-swiggy-orange text-white p-6 shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 bg-white/25 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-white uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-amber-200 animate-pulse" />
-              <span>Phase 2 Live: CircleMatch AI</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-              Different cravings? One perfect circle meal.
-            </h2>
-            <p className="text-xs sm:text-sm text-white/90 max-w-xl leading-relaxed">
-              Eliminate campus group dining debates in seconds. CircleMatch AI automatically balances veg/non-veg diets, individual student budgets, and cravings across your circle.
-            </p>
-          </div>
-          {userCircles.length > 0 && (
-            <Link href={`/circles/${userCircles[0].id}`}>
-              <Button
-                size="lg"
-                className="bg-white text-swiggy-orange hover:bg-orange-50 font-black text-sm px-6 py-5 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap border-none"
-              >
-                <Sparkles className="w-4 h-4 text-swiggy-orange animate-pulse" />
-                <span>Launch CircleMatch AI ✨</span>
-              </Button>
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* 2. Active Session Alert (If any) */}
+      {/* Active Order Session - Primary Card */}
       {activeSessionCircle && activeSession && (
-        <div className="rounded-[2.5rem] glass-card dark:bg-slate-900 dark:border-slate-800 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl glass-pill dark:bg-slate-800 dark:border-slate-700 flex items-center justify-center text-2xl flex-shrink-0">
-              {activeSessionCircle.emoji || '🍱'}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold glass-pill dark:bg-orange-500/20 dark:border-orange-500/30 text-swiggy-orange dark:text-orange-400 px-2.5 py-1 rounded-full uppercase tracking-wider">
-                  Active Order Session
-                </span>
-                <span className="text-xs text-charcoal-400 dark:text-slate-400">• {activeSessionCircle.name}</span>
+        <section className="space-y-3" aria-labelledby="active-session-heading">
+          <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm border-l-4 border-swiggy-orange">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-950/30 flex items-center justify-center text-xl flex-shrink-0">
+                {activeSessionCircle.emoji || '🍱'}
               </div>
-              <h3 className="text-lg font-black mt-1 text-charcoal-900 dark:text-white">
-                Ordering from {activeSession.restaurant_name}
-              </h3>
-              <p className="text-xs text-charcoal-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
-                <Clock className="w-3.5 h-3.5 text-swiggy-orange" />
-                Status: <strong className="uppercase text-charcoal-700 dark:text-slate-200">{activeSession.status}</strong> • Drop Point: {activeSession.delivery_location}
-              </p>
-            </div>
-          </div>
-
-          <Link href={`/circles/${activeSessionCircle.id}`}>
-            <Button
-              variant="secondary"
-              size="md"
-              className="w-full md:w-auto font-black text-xs px-5 rounded-xl glass-card dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 hover:bg-white/50 gap-2"
-            >
-              <ShoppingBag className="w-4 h-4 text-swiggy-orange" />
-              <span>Enter Group Cart</span>
-            </Button>
-          </Link>
-        </div>
-      )}
-
-      {/* 3. Metrics Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-charcoal-500 dark:text-slate-400 uppercase tracking-wide">My Circles</p>
-            <p className="text-2xl font-black text-charcoal-900 dark:text-white mt-1">{userCircles.length}</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl glass-pill dark:bg-slate-800 dark:border-slate-700 text-swiggy-orange flex items-center justify-center">
-            <Users className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-charcoal-500 dark:text-slate-400 uppercase tracking-wide">Delivery Fees Saved</p>
-            <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-              {formatPaise(estimatedDeliverySavedPaise)}
-            </p>
-            <p className="text-[10px] text-charcoal-400 dark:text-slate-500 mt-0.5">
-              {waivedOrdersCount > 0
-                ? `${waivedOrdersCount} group ${waivedOrdersCount === 1 ? 'order' : 'orders'} waived`
-                : '₹30 saved per ₹400+ group order'}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl glass-pill dark:bg-slate-800 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-            <TrendingDown className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-charcoal-500 dark:text-slate-400 uppercase tracking-wide">Target Meal Budget</p>
-            <p className="text-2xl font-black text-charcoal-900 dark:text-white mt-1">₹{currentUser.preferred_budget}</p>
-          </div>
-          <div className="w-10 h-10 rounded-xl glass-pill dark:bg-slate-800 dark:border-slate-700 text-swiggy-orange flex items-center justify-center">
-            <Sparkles className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* BuddyMatch Discovery Section */}
-      <div id="buddymatch" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-black text-charcoal-900 dark:text-white tracking-tight flex items-center gap-2">
-              <Search className="text-swiggy-orange" size={24} />
-              Find My Food Squad
-            </h2>
-            <p className="text-xs text-charcoal-500 dark:text-slate-400">
-              Discover compatible campus circles based on your meal preferences and budget
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-[2.5rem] bg-gradient-to-r from-orange-500 via-amber-500 to-swiggy-orange text-white p-6 shadow-xl relative overflow-hidden">
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 bg-white/25 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-white uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-amber-200 animate-pulse" />
-                <span>Phase 8: BuddyMatch Discovery</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-swiggy-orange text-white">
+                    {activeSession.status === 'open' ? 'Order Open' : 'Cart Locked'}
+                  </span>
+                  <span className="text-xs text-charcoal-400 dark:text-slate-400">• {activeSessionCircle.name}</span>
+                </div>
+                <h3 className="font-bold text-base text-charcoal-900 dark:text-white truncate">
+                  {activeSession.restaurant_name}
+                </h3>
+                <p className="text-xs text-charcoal-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
+                  <Clock className="w-3 h-3 text-swiggy-orange" />
+                  <span>{activeSession.delivery_location}</span>
+                </p>
               </div>
-              <h3 className="text-lg sm:text-xl font-black tracking-tight">
-                Order together. Split delivery. Save more.
-              </h3>
-              <p className="text-xs sm:text-sm text-white/90 max-w-xl leading-relaxed">
-                Campus BuddyMatch helps you find compatible ordering groups based on meal times, budgets, and cuisine preferences. Admins approve join requests for safety.
-              </p>
-            </div>
-            <Button
-              onClick={() => {
-                // Open BuddyMatch modal from Navbar
-                window.dispatchEvent(new CustomEvent('open-buddymatch'));
-              }}
-              size="lg"
-              className="bg-white text-swiggy-orange hover:bg-orange-50 font-black text-sm px-6 py-4 rounded-2xl shadow-lg hover:shadow-xl hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap border-none"
-            >
-              <Users className="w-4 h-4 text-swiggy-orange" />
-              <span>Discover Compatible Squads</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* CircleGuard Security Section */}
-      <div id="security" className="space-y-4 pt-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-black text-charcoal-900 dark:text-white tracking-tight flex items-center gap-2">
-              <Shield className="text-swiggy-orange" size={24} />
-              CircleGuard Security Center
-            </h2>
-            <p className="text-xs text-charcoal-500 dark:text-slate-400">
-              Monitor account activity, join request history, and privacy controls
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-5 shadow-sm flex items-start gap-4 border-l-4 border-swiggy-orange">
-            <div className="p-3 bg-orange-100 dark:bg-orange-950 rounded-xl text-swiggy-orange">
-              <Shield className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-bold text-sm text-charcoal-900 dark:text-white">Real-time Activity Monitoring</h4>
-              <p className="text-xs text-charcoal-500 dark:text-slate-400 mt-1">
-                Track circle joins, request approvals, session finalizations, and security events in one timeline.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3 rounded-xl text-xs font-bold border-swiggy-orange text-swiggy-orange hover:bg-orange-50 dark:hover:bg-orange-500/10"
-                onClick={() => window.dispatchEvent(new CustomEvent('open-security'))}
-              >
-                View Security Activity
-              </Button>
-            </div>
-          </div>
-
-          <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-5 shadow-sm flex items-start gap-4 border-l-4 border-emerald-500">
-            <div className="p-3 bg-emerald-100 dark:bg-emerald-950 rounded-xl text-emerald-600">
-              <Lock className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-bold text-sm text-charcoal-900 dark:text-white">Privacy & Data Controls</h4>
-              <p className="text-xs text-charcoal-500 dark:text-slate-400 mt-1">
-                Manage BuddyMatch discoverability, budget visibility, notification preferences, and opt-out anytime.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3 rounded-xl text-xs font-bold border-emerald-500 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
-                onClick={() => window.dispatchEvent(new CustomEvent('open-privacy'))}
-              >
-                Open Privacy Settings
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. My Circles Grid */}
-      <div id="circles" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-black text-charcoal-900 dark:text-white tracking-tight">
-              My Campus Circles
-            </h2>
-            <p className="text-xs text-charcoal-500 dark:text-slate-400">
-              Your recurring groups for daily meals, hostel orders, and late-night snacks
-            </p>
-          </div>
-        </div>
-
-        {userCircles.length === 0 ? (
-          <div className="rounded-[2.5rem] glass-card dark:bg-slate-900 dark:border-slate-800 p-8 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl glass-pill dark:bg-slate-800 text-swiggy-orange flex items-center justify-center mx-auto text-xl">
-              🍕
-            </div>
-            <div>
-              <h3 className="font-black text-base text-charcoal-900 dark:text-white">
-                You haven&apos;t joined any Circles yet
-              </h3>
-              <p className="text-xs text-charcoal-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
-                Create a circle for your hostel roommates or join an existing circle with an invite code.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button
-                size="sm"
-                onClick={handleImportDemo}
-                className="rounded-xl font-bold bg-swiggy-orange text-white shadow-sm flex items-center gap-1.5"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Import Demo Squads & Cart</span>
-              </Button>
-              <Button size="sm" onClick={() => setJoinModalOpen(true)} variant="outline" className="glass-pill dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200">
-                Join with Code
-              </Button>
-              <Link href="/circles/create">
-                <Button size="sm" variant="outline" className="rounded-xl border-dashed dark:border-slate-700 dark:text-slate-300">Create Circle</Button>
+              <Link href={`/circles/${activeSessionCircle.id}`}>
+                <Button size="sm" className="bg-swiggy-orange text-white font-bold gap-1.5 hover:bg-swiggy-hover whitespace-nowrap">
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Continue Group Order</span>
+                </Button>
               </Link>
             </div>
           </div>
+        </section>
+      )}
+
+      {/* Primary Actions Row - only show for users with circles */}
+      {userCircles.length > 0 && (
+        <section className="grid grid-cols-2 gap-3" aria-labelledby="quick-actions-heading">
+          <Link
+            href={`/circles/${userCircles[0].id}`}
+            className="rounded-xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center gap-3 hover:border-swiggy-orange transition-colors group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-swiggy-orange/10 dark:bg-swiggy-orange/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Sparkles className="w-5 h-5 text-swiggy-orange" />
+            </div>
+            <div>
+              <p className="font-bold text-sm text-charcoal-900 dark:text-white">CircleMatch AI</p>
+              <p className="text-xs text-charcoal-500 dark:text-slate-400">Balance diets & budgets</p>
+            </div>
+          </Link>
+          <Link
+            href="/circles/create"
+            className="rounded-xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center gap-3 hover:border-emerald-500 transition-colors group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/30 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Plus className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div>
+              <p className="font-bold text-sm text-charcoal-900 dark:text-white">Create Circle</p>
+              <p className="text-xs text-charcoal-500 dark:text-slate-400">New group for meals</p>
+            </div>
+          </Link>
+        </section>
+      )}
+
+      {/* My Circles Section */}
+      <section className="space-y-3" aria-labelledby="my-circles-heading">
+        <div className="flex items-center justify-between">
+          <h2 id="my-circles-heading" className="text-lg font-black text-charcoal-900 dark:text-white tracking-tight">
+            My Circles
+          </h2>
+          <Link
+            href="/circles/create"
+            className="text-xs font-bold text-swiggy-orange hover:underline flex items-center gap-1"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>New Circle</span>
+          </Link>
+        </div>
+
+        {userCircles.length === 0 ? (
+          <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-6 text-center space-y-3">
+            <div className="w-14 h-14 rounded-2xl glass-pill dark:bg-slate-800 text-swiggy-orange flex items-center justify-center mx-auto text-2xl">
+              🍕
+            </div>
+            <div>
+              <h3 className="font-bold text-base text-charcoal-900 dark:text-white">
+                No Circles Yet
+              </h3>
+              <p className="text-xs text-charcoal-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
+                Create a circle for your hostel roommates or join an existing one with an invite code.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row justify-center gap-2">
+              <Button
+                size="sm"
+                onClick={handleImportDemo}
+                className="rounded-xl font-bold bg-swiggy-orange text-white shadow-sm flex items-center justify-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Import Demo Squads</span>
+              </Button>
+              <Button size="sm" onClick={() => setJoinModalOpen(true)} variant="outline" className="glass-pill dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5">
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Join with Code</span>
+              </Button>
+            </div>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {userCircles.map((circle) => {
+          <div className="space-y-2">
+            {userCircles.slice(0, 3).map((circle) => {
               const session = getSession(circle.id);
               const members = getCircleMembers(circle.id);
               const isUserAdmin = circle.admin_id === currentUser.id;
 
               return (
-                <div
+                <Link
                   key={circle.id}
-                  className="rounded-[2rem] glass-card dark:bg-slate-900 dark:border-slate-800 p-6 shadow-sm hover:shadow-card-hover transition-all flex flex-col justify-between group"
+                  href={`/circles/${circle.id}`}
+                  className="rounded-xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center gap-3 hover:border-slate-200 dark:hover:border-slate-700 transition-colors group"
                 >
-                  <div>
-                    {/* Card Top: Emoji & Status */}
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="w-12 h-12 rounded-2xl glass-pill dark:bg-slate-800 dark:border-slate-700 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
-                        {circle.emoji || '🍱'}
-                      </div>
-
-                      {session?.status === 'open' ? (
-                        <Badge variant="success" size="sm" className="font-bold animate-pulse">
+                  <div className="w-11 h-11 rounded-xl glass-pill dark:bg-slate-800 dark:border-slate-700 flex items-center justify-center text-xl group-hover:scale-105 transition-transform">
+                    {circle.emoji || '🍱'}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <h3 className="font-bold text-sm text-charcoal-900 dark:text-white truncate group-hover:text-swiggy-orange transition-colors">
+                        {circle.name}
+                      </h3>
+                      {session?.status === 'open' && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400">
                           Order Open
-                        </Badge>
-                      ) : session?.status === 'locked' ? (
-                        <Badge variant="warning" size="sm" className="font-bold">
+                        </span>
+                      )}
+                      {session?.status === 'locked' && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400">
                           Cart Locked
-                        </Badge>
-                      ) : (
-                        <Badge variant="default" size="sm" className="dark:bg-slate-800 dark:text-slate-300">
-                          Idle
-                        </Badge>
+                        </span>
                       )}
-                    </div>
-
-                    {/* Circle Name & Details */}
-                    <h3 className="font-black text-lg text-charcoal-900 dark:text-white group-hover:text-swiggy-orange transition-colors">
-                      {circle.name}
-                    </h3>
-                    <p className="text-xs text-charcoal-500 dark:text-slate-400 line-clamp-2 mt-1">
-                      {circle.description || 'Active campus group'}
-                    </p>
-
-                    <div className="mt-3 flex items-center gap-2 flex-wrap">
-                      <Badge variant="outline" size="sm" className="text-[10px] dark:border-slate-700 dark:text-slate-300">
-                        {circle.type}
-                      </Badge>
-                      <Badge variant="orange" size="sm" className="text-[10px] dark:bg-orange-500/20 dark:border-orange-500/30 dark:text-orange-400">
-                        Budget: ₹{circle.preferred_budget}/meal
-                      </Badge>
                       {isUserAdmin && (
-                        <Badge variant="neutral" size="sm" className="text-[10px] dark:bg-blue-950 dark:border-blue-800 dark:text-blue-300">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400">
                           Admin
-                        </Badge>
+                        </span>
                       )}
                     </div>
-                  </div>
-
-                  {/* Card Bottom: Member Avatars & Enter Button */}
-                  <div className="mt-6 pt-4 border-t border-charcoal-100 dark:border-slate-800 flex items-center justify-between">
-                    <div className="flex items-center">
-                      <div className="flex -space-x-2 overflow-hidden">
-                        {members.slice(0, 4).map((m, idx) => (
-                          <div
-                            key={idx}
-                            className="inline-block h-7 w-7 rounded-full ring-2 ring-white dark:ring-slate-900 overflow-hidden relative border border-charcoal-200 dark:border-slate-700"
-                          >
-                            <Image
-                              src={m.profile.avatar_url || ''}
-                              alt={m.profile.full_name}
-                              width={28}
-                              height={28}
-                              className="object-cover"
-                              unoptimized
-                            />
-                          </div>
-                        ))}
-                      </div>
-                      <span className="text-[11px] font-bold text-charcoal-500 dark:text-slate-400 ml-2">
-                        {members.length} {members.length === 1 ? 'member' : 'members'}
-                      </span>
-                    </div>
-
-                    <Link href={`/circles/${circle.id}`}>
-                      <Button size="sm" className="rounded-xl text-xs font-bold gap-1 bg-swiggy-orange text-white hover:bg-swiggy-hover">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>AI Match</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* 5. Recent Circle Orders History */}
-      <div className="space-y-4 pt-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold text-charcoal-900 dark:text-white tracking-tight">
-              Recent Circle Orders
-            </h2>
-            <p className="text-xs text-charcoal-500 dark:text-slate-400">
-              Track simulated order status, itemized receipts, and member contributions
-            </p>
-          </div>
-        </div>
-
-        {userOrders.length === 0 ? (
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-charcoal-100 dark:border-slate-800 p-6 text-center text-xs text-charcoal-500 dark:text-slate-400">
-            No past orders found. Finalize a group order in one of your circles to see it here!
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {userOrders.map((order) => {
-              const myContribution = order.member_breakdowns.find(
-                (m) => m.user_id === currentUser.id
-              );
-
-              return (
-                <div
-                  key={order.id}
-                  className="rounded-2xl bg-white dark:bg-slate-900 border border-charcoal-100 dark:border-slate-800 p-4 sm:p-5 shadow-sm hover:border-charcoal-200 dark:hover:border-slate-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-swiggy-orange">
-                        {order.order_code}
-                      </span>
-                      <Badge variant="success" size="sm" className="text-[10px] uppercase font-bold">
-                        {order.status}
-                      </Badge>
-                      <span className="text-xs text-charcoal-400 dark:text-slate-500">•</span>
-                      <span className="text-xs text-charcoal-600 dark:text-slate-300 font-semibold">{order.circle_name}</span>
-                    </div>
-
-                    <h4 className="text-base font-bold text-charcoal-900 dark:text-white">
-                      {order.restaurant_name}
-                    </h4>
-
-                    <p className="text-xs text-charcoal-500 dark:text-slate-400">
-                      {order.total_items_count} dishes • Delivered to {order.delivery_location}
+                    <p className="text-xs text-charcoal-500 dark:text-slate-400 flex items-center gap-1 truncate">
+                      <Users className="w-3 h-3" />
+                      <span>{members.length} members • ₹{circle.preferred_budget}/meal</span>
                     </p>
                   </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-6 border-t sm:border-t-0 pt-3 sm:pt-0 border-charcoal-100 dark:border-slate-800">
-                    <div className="text-right">
-                      <p className="text-xs text-charcoal-500 dark:text-slate-400">
-                        {myContribution ? 'Your Share' : 'Group Total'}
-                      </p>
-                      <p className="text-base font-black text-charcoal-900 dark:text-white">
-                        {myContribution
-                          ? formatPaise(myContribution.share_paise)
-                          : formatPaise(order.total_paise)}
-                      </p>
-                    </div>
-
-                    <Link href={`/circles/${order.circle_id}/orders/${order.id}`}>
-                      <Button variant="outline" size="sm" className="rounded-xl text-xs font-bold dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-                        View Tracking
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
+                  <ExternalLink className="w-4 h-4 text-charcoal-400 dark:text-slate-500 group-hover:text-swiggy-orange transition-colors" />
+                </Link>
               );
             })}
+            {userCircles.length > 3 && (
+              <Link
+                href="/circles"
+                className="rounded-xl glass-pill dark:bg-slate-900 dark:border-slate-800 p-3 text-center text-sm font-medium text-charcoal-600 dark:text-slate-300 hover:text-swiggy-orange hover:bg-charcoal-50 dark:hover:bg-slate-800 transition-colors"
+              >
+                View all {userCircles.length} circles
+              </Link>
+            )}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* 6. Join Circle Modal */}
+      {/* Recent Order */}
+      {recentOrder && (
+        <section className="space-y-3" aria-labelledby="recent-order-heading">
+          <h2 id="recent-order-heading" className="text-lg font-black text-charcoal-900 dark:text-white tracking-tight">
+            Recent Order
+          </h2>
+          <Link
+            href={`/circles/${recentOrder.circle_id}/orders/${recentOrder.id}`}
+            className="rounded-xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:border-slate-200 dark:hover:border-slate-700 transition-colors"
+          >
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-mono text-xs font-bold text-swiggy-orange">
+                  {recentOrder.order_code}
+                </span>
+                <Badge variant="success" size="sm" className="text-[10px] uppercase font-bold">
+                  {recentOrder.status}
+                </Badge>
+                <span className="text-xs text-charcoal-400 dark:text-slate-500">•</span>
+                <span className="text-xs text-charcoal-600 dark:text-slate-300 font-semibold">{recentOrder.circle_name}</span>
+              </div>
+              <h4 className="font-bold text-sm text-charcoal-900 dark:text-white truncate">
+                {recentOrder.restaurant_name}
+              </h4>
+              <p className="text-xs text-charcoal-500 dark:text-slate-400 truncate">
+                {recentOrder.total_items_count} dishes • {recentOrder.delivery_location}
+              </p>
+            </div>
+            <div className="flex items-center gap-3 sm:justify-end border-t sm:border-t-0 pt-3 sm:pt-0 border-charcoal-100 dark:border-slate-800">
+              <div className="text-right">
+                <p className="text-xs text-charcoal-500 dark:text-slate-400">Your Share</p>
+                <p className="text-base font-black text-charcoal-900 dark:text-white">
+                  {formatPaise(recentOrder.total_paise)}
+                </p>
+              </div>
+              <History className="w-5 h-5 text-charcoal-400 dark:text-slate-500" />
+            </div>
+          </Link>
+        </section>
+      )}
+
+      {/* Cloud Migration Notice */}
+      {supabaseSchemaStatus === 'migrations_missing' && !isDemoMode && (
+        <section className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-4" role="alert">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+            <div className="text-xs">
+              <p className="font-bold text-amber-900 dark:text-amber-200">
+                Supabase Auth Live • Database Schema Migrations Pending
+              </p>
+              <p className="text-amber-800/90 dark:text-amber-300/90 mt-0.5">
+                Signed-in authentication works via Supabase. Shared circles and carts persist locally until SQL migrations in <code className="font-mono">supabase/migrations/</code> are applied.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Join Circle Modal */}
       <Modal
         isOpen={joinModalOpen}
         onClose={() => {
