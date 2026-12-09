@@ -3,11 +3,8 @@
 import React, { useState } from 'react';
 import {
   Users,
-  Search,
   Filter,
   ShieldCheck,
-  Clock,
-  Wallet,
   CheckCircle2,
   Info,
   Sparkles

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -219,7 +220,7 @@ export function PickupPassCard({
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full overflow-hidden relative border border-white shrink-0">
-                      <img src={item.user_avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=student'} alt={item.user_name} className="w-full h-full object-cover" />
+                      <Image src={item.user_avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=student'} alt={item.user_name} width={32} height={32} className="w-full h-full object-cover" unoptimized />
                     </div>
                     <div>
                       <p className="font-bold text-xs text-charcoal-900 dark:text-white">

@@ -30,6 +30,11 @@ export function PrivacySettingsModal({ isOpen, onClose, userProfile }: { isOpen:
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Privacy & Security Settings">
       <div className="space-y-6 pb-6">
+        {userProfile && (
+          <p className="text-xs text-neutral-500">
+            Privacy settings for <span className="font-semibold text-neutral-900">{userProfile.full_name}</span> at {userProfile.college}
+          </p>
+        )}
         <div className="bg-neutral-50 p-4 rounded-2xl border border-neutral-200 space-y-2">
           <h4 className="font-bold text-neutral-900 text-sm flex items-center gap-2">
             <ShieldCheck size={18} className="text-orange-600" /> Campus BuddyMatch Privacy
