@@ -27,6 +27,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="scroll-smooth">
+      <head>
+        <link rel="preload" href="/campus3d/food3d.js" as="script" />
+        <link rel="preload" href="/campus3d/slider.js" as="script" />
+      </head>
       <body
         className="antialiased min-h-screen flex flex-col bg-[#FAFAF8] dark:bg-[#0b0f19] text-charcoal-900 dark:text-slate-100 selection:bg-swiggy-light selection:text-swiggy-orange transition-colors"
         style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif' }}

@@ -75,6 +75,22 @@ export default function DashboardPage() {
     const handleOpenPrivacy = () => setPrivacyOpen(true);
     const handleOpenPilotLab = () => setPilotLabOpen(true);
 
+    // Handle hash-based modal triggers on mount/hash change
+    const checkHash = () => {
+      const hash = window.location.hash;
+      if (hash === '#buddymatch') setBuddyMatchOpen(true);
+      if (hash === '#security') setSecurityOpen(true);
+      if (hash === '#privacy') setPrivacyOpen(true);
+      if (hash === '#pilot-lab') setPilotLabOpen(true);
+      if (hash === '#circles' || hash === '#orders') {
+        const el = document.getElementById(hash.substring(1));
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }
+    };
+
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+
     window.addEventListener('open-buddymatch', handleOpenBuddyMatch);
     window.addEventListener('open-security', handleOpenSecurity);
     window.addEventListener('open-privacy', handleOpenPrivacy);
@@ -85,6 +101,7 @@ export default function DashboardPage() {
       window.removeEventListener('open-security', handleOpenSecurity);
       window.removeEventListener('open-privacy', handleOpenPrivacy);
       window.removeEventListener('open-pilot-lab', handleOpenPilotLab);
+      window.removeEventListener('hashchange', checkHash);
     };
   }, [isAuthenticated, router]);
 

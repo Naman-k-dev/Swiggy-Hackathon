@@ -37,6 +37,30 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
+  // Handle specialized navigation actions
+  const handleNavLinkClick = (e: React.MouseEvent, linkId: string) => {
+    // For Explore and Profile, trigger specific modals if on dashboard
+    if (pathname === '/dashboard') {
+      if (linkId === 'explore') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('open-buddymatch'));
+        setMobileMenuOpen(false);
+        return;
+      }
+      if (linkId === 'profile') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('open-security'));
+        setMobileMenuOpen(false);
+        return;
+      }
+    }
+
+    // For mobile menu, close it after any link click
+    if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+    }
+  };
+
   // Check if any joined circle has an ongoing session
   const userCircles = getUserCircles();
   const activeCircle = userCircles.find((c) => Boolean(getSession(c.id))) || userCircles[0];
@@ -86,6 +110,7 @@ export function Navbar() {
                     <Link
                       key={link.id}
                       href={link.href}
+                      onClick={(e) => handleNavLinkClick(e, link.id)}
                       className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
                         isActive
                           ? 'bg-swiggy-orange text-white shadow-sm'
@@ -304,7 +329,7 @@ export function Navbar() {
                       <Link
                         key={link.id}
                         href={link.href}
-                        onClick={() => setMobileMenuOpen(false)}
+                        onClick={(e) => handleNavLinkClick(e, link.id)}
                         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                           isActive
                             ? 'bg-swiggy-orange text-white'
