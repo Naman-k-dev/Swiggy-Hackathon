@@ -36,9 +36,25 @@ export function Navbar() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('home');
+
+  React.useEffect(() => {
+    const updateActiveTab = () => {
+      const hash = window.location.hash;
+      if (hash === '#circles') setActiveTab('circles');
+      else if (hash === '#orders') setActiveTab('orders');
+      else if (hash === '#buddymatch') setActiveTab('explore');
+      else if (hash === '#security' || hash === '#privacy') setActiveTab('profile');
+      else setActiveTab('home');
+    };
+    updateActiveTab();
+    window.addEventListener('hashchange', updateActiveTab);
+    return () => window.removeEventListener('hashchange', updateActiveTab);
+  }, []);
 
   // Handle specialized navigation actions
-  const handleNavLinkClick = (e: React.MouseEvent, linkId: string) => {
+  const handleNavLinkClick = (e: React.MouseEvent, linkId: string, href: string) => {
+    setActiveTab(linkId);
     // For Explore and Profile, trigger specific modals if on dashboard
     if (pathname === '/dashboard') {
       if (linkId === 'explore') {
@@ -50,6 +66,14 @@ export function Navbar() {
       if (linkId === 'profile') {
         e.preventDefault();
         window.dispatchEvent(new CustomEvent('open-security'));
+        setMobileMenuOpen(false);
+        return;
+      }
+      if (linkId === 'circles' || linkId === 'orders') {
+        e.preventDefault();
+        const el = document.getElementById(linkId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+        window.history.pushState(null, '', href);
         setMobileMenuOpen(false);
         return;
       }
@@ -104,13 +128,13 @@ export function Navbar() {
             {isAuthenticated && (
               <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
                 {navLinks.map((link) => {
-                  const isActive = pathname === link.href || (link.href === '/dashboard' && pathname === '/dashboard');
+                  const isActive = activeTab === link.id;
                   const Icon = link.icon;
                   return (
                     <Link
                       key={link.id}
                       href={link.href}
-                      onClick={(e) => handleNavLinkClick(e, link.id)}
+                      onClick={(e) => handleNavLinkClick(e, link.id, link.href)}
                       className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
                         isActive
                           ? 'bg-swiggy-orange text-white shadow-sm'
@@ -324,12 +348,12 @@ export function Navbar() {
                 <>
                   {navLinks.map((link) => {
                     const Icon = link.icon;
-                    const isActive = pathname === link.href;
+                    const isActive = activeTab === link.id;
                     return (
                       <Link
                         key={link.id}
                         href={link.href}
-                        onClick={(e) => handleNavLinkClick(e, link.id)}
+                        onClick={(e) => handleNavLinkClick(e, link.id, link.href)}
                         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                           isActive
                             ? 'bg-swiggy-orange text-white'
