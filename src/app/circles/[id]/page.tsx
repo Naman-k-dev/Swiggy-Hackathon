@@ -33,6 +33,8 @@ import { SwiggyCartSyncModal } from '@/components/circles/SwiggyCartSyncModal';
 import { MealWindowSchedulerModal } from '@/components/circles/MealWindowSchedulerModal';
 import { CircleVoteModal } from '@/components/circlevote/CircleVoteModal';
 import { OrderRescueModal } from '@/components/rescue/OrderRescueModal';
+import { CampusPoolWidget } from '@/components/phase10/CampusPoolWidget';
+import { TimetableSyncWidget } from '@/components/phase10/TimetableSyncWidget';
 import { formatPaise, formatRupees, calculateMemberSplit } from '@/lib/utils';
 import { DemoOrder } from '@/types';
 import confetti from 'canvas-confetti';
@@ -373,6 +375,16 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Phase 10 — CampusPool (simulation) + Timetable aggregate; shown contextually in Circles */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <CampusPoolWidget
+          circleId={circleId}
+          circleName={circle.name}
+          onProposePool={() => {}}
+        />
+        <TimetableSyncWidget />
       </div>
 
       {/* Active Order Rescue Notification Banner */}
