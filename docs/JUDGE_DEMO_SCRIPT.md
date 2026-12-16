@@ -1,35 +1,33 @@
-# Swiggy Campus Circles — Judge Demo Script (3-Minute Tour)
+# Judge Demo Script — Swiggy Campus Circles (Phase 10)
 
-> **Goal:** Showcase the end-to-end student lifecycle from Circle creation to collective pickup.
+## Primary Journey (~3 Minutes)
 
----
+1. **Landing Page (0:00–0:30)**
+   - Present the procedural 3D hero. Interact with the pizza, burger, biryani, and kathi roll sliders (software 3D, no static images).
+   - Emphasize that this is actual code geometry, not images.
 
-## Preparation (0:00 - 0:15)
-1.  **Login:** Open the app and log in using a demo persona (e.g., "Naman" - Circle Admin).
-2.  **Home Screen:** Show the student dashboard with "Upcoming Lunch Squad" session.
+2. **Circle Creation & Timetable (0:30–1:00)**
+   - Create or open a Circle from the dashboard.
+   - Open Timetable Sync to show aggregate-only common windows (e.g., "3 of 3 members available between 12:30 PM and 2:00 PM") — private schedules stay hidden.
 
----
+3. **Copilot Interaction (1:00–1:30)**
+   - Open the Campus Copilot launcher and type: *"We are 4 students with a total budget of ₹600"* or Hinglish: *"Hum vegetarian hain aur ₹150 per person ka budget hai"*.
+   - Copilot diagnoses intent, computes per-person budgets deterministically via CircleMatch, and returns ranked baskets — clearly labelled "Deterministic fallback / No auto-orders".
 
-## Phase 1: Collective Decision Making (0:15 - 1:00)
-1.  **Circle View:** Navigate to "CSE Lunch Squad".
-2.  **CircleMatch AI:** Click "Run CircleMatch AI". Explain how it finds one restaurant (e.g., "Mainland China") that fits everyone's budget (₹200-₹500) and dietary needs.
-3.  **CircleVote:** Open a restaurant vote. Simulate Student B and C voting in real-time. Finalize the winning restaurant.
+4. **Best Basket & Voting (1:30–2:00)**
+   - Open Best Basket AI to compare Lowest Cost vs Best Satisfaction vs Balanced Equity across restaurants (integer-paise subtotals).
+   - Use CircleVote to settle on a final choice democratically.
 
----
+5. **Cart, Wallet & Order Rescue (2:00–2:30)**
+   - Simulate a cart addition and show the Campus Wallet updating the remaining monthly budget.
+   - Demonstrate Order Rescue AI if an item becomes unavailable (same-restaurant, veg-safe alternative).
 
-## Phase 2: Collaborative Cart & Order Rescue (1:00 - 2:00)
-1.  **Shared Cart:** Add "Veg Hakka Noodles" to your cart. Show other members adding items.
-2.  **Budget Guardrails:** Try to add a ₹1000 dish. Watch the budget warning appear.
-3.  **Order Rescue AI:** Simulate "Out of Stock" for a member's item. Show the Order Rescue AI suggesting a "Schezwan Fried Rice" replacement that respects the member's budget and dietary preferences. Accept the rescue.
+6. **Pickup Pass & 3D Map (2:30–2:45)**
+   - Show the Pickup Pass QR and the Interactive 3D Campus Map (illustrative) in `/explore` pointing to the Main Gate Hub.
 
----
+7. **CampusPool & Rewards (2:45–3:00)**
+   - Propose a CampusPool coordination between two circles, highlighting simulated subtotals and the strict state machine via the Pool widget.
+   - End on the Profile page: Wallet, virtual (non-financial) Circle Rewards, and Nutrition preferences.
 
-## Phase 3: Checkout & Post-Order Coordination (2:00 - 3:00)
-1.  **Simulated Checkout:** Confirm the group order. Show the "Group Deal" discount applied for reaching the ₹1000 threshold.
-2.  **CirclePay Tracker:** Show the settlement dashboard. Mark your share as "Sent". Explain how this tracks internal group dues without collecting real payments.
-3.  **Pickup Pass:** Open the QR code dashboard. Demonstrate the per-meal collection checklist used at the hostel gate drop-point.
-
----
-
-## Bonus: Campus Insights (Optional)
--   **Campus Demand Radar:** Open the analytics tab to show how the system forecasts peak hostel demand on Friday nights based on historical group patterns.
+## Closing Line
+"Swiggy Campus Circles combines deterministic group intelligence, explainable AI, robust budget integrity in integer paise, and privacy-first coordination — all seamlessly integrated with the Swiggy campus ecosystem."

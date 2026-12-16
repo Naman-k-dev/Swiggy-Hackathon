@@ -31,5 +31,12 @@
 
 ---
 
-## 5. Feedback & Reporting
+## 5. Phase 10 Pilot Features
+- **Campus Wallet:** Track your remaining monthly food budget (personal tracker only — not a money wallet). Demo/seeded orders never count as genuine spend.
+- **Timetable Sync:** Share free periods; circles see only "N of M members available" aggregates, never your class names.
+- **Campus Copilot:** Ask in English/Hindi/Hinglish (e.g. "Hum vegetarian hain aur ₹150 per person ka budget hai") — deterministic CircleMatch pricing, no auto-orders.
+- **Weekly Planner / Event Catering:** Plan the week or a hackathon/workshop meal (20–500 people) with labelled estimates; capacity is never presented as confirmed without a provider.
+- **Best Basket AI & CampusPool:** Compare feasible baskets across restaurants; pool coordination is **simulation only** — it never merges or pays live orders automatically.
+
+## 6. Feedback & Reporting
 Report any bugs or feature requests to the development team at the Swiggy Hackathon GitHub repository issues page.
