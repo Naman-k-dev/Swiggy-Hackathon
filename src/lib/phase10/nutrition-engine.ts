@@ -20,15 +20,19 @@ export interface NutritionInsight {
 
 export function getNutritionInsight(item: MenuItem): NutritionInsight {
   const tags = item.tags || [];
-  const joined = `${item.name} ${item.description} ${tags.join(' ')}`.toLowerCase();
-  const proteinRich = /paneer|chicken|egg|dal|lentil|chole|soya|tofu|fish/.test(joined);
+  const joined = `${item?.name || ''} ${item?.description || ''} ${tags.join(' ')}`.toLowerCase();
+  // Word boundaries: 'egg' must not match 'veggie'/'eggplant', 'dal' not 'dalia'.
+  const proteinRich = /\b(paneer|chicken|eggs?|dal|lentils?|chole|soya|tofu|fish|seitan|tempeh)\b/.test(joined);
   let category = 'General';
-  if (/biryani|rice/.test(joined)) category = 'Rice';
+  // Specific names first (idli/dosa) before generic 'rice' in descriptions,
+  // and biryani before plain rice.
+  if (/dosa|idli|uttapam/.test(joined)) category = 'South Indian';
+  else if (/biryani/.test(joined)) category = 'Rice';
   else if (/pizza|burger|sandwich/.test(joined)) category = 'Fast Food';
   else if (/salad|fruit|sprout/.test(joined)) category = 'Fresh / Light';
   else if (/roll|wrap|paratha/.test(joined)) category = 'Wraps & Rolls';
-  else if (/dosa|idli|uttapam/.test(joined)) category = 'South Indian';
   else if (/noodle|pasta|chinese/.test(joined)) category = 'Chinese';
+  else if (/rice/.test(joined)) category = 'Rice';
 
   const hasTags = tags.length > 0;
   return {
@@ -42,12 +46,21 @@ export function getNutritionInsight(item: MenuItem): NutritionInsight {
 }
 
 export function filterByNutrition(items: MenuItem[], opts: { highProteinOnly?: boolean; avoidIngredients?: string[] }): MenuItem[] {
-  return items.filter((it) => {
+  return (items || []).filter((it) => {
+    if (!it) return false;
     const insight = getNutritionInsight(it);
     if (opts.highProteinOnly && !insight.protein_rich_hint) return false;
     if (opts.avoidIngredients?.length) {
-      const hay = `${it.name} ${it.description} ${(it.tags || []).join(' ')}`.toLowerCase();
-      if (opts.avoidIngredients.some((a) => a.trim() && hay.includes(a.trim().toLowerCase()))) return false;
+      const hay = `${it.name || ''} ${it.description || ''} ${(it.tags || []).join(' ')}`.toLowerCase();
+      // Word-boundary match (optional plural): avoiding 'nut' must not filter
+      // out '2-minute noodles' or 'coconut water'.
+      const matchesAvoid = (raw: string) => {
+        const term = raw.trim().toLowerCase();
+        if (!term) return false;
+        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\b${escaped}s?\\b`).test(hay);
+      };
+      if (opts.avoidIngredients.some(matchesAvoid)) return false;
     }
     return true;
   });

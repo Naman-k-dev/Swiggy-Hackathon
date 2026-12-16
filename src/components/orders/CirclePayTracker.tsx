@@ -44,7 +44,8 @@ export function CirclePayTracker({
     (mb) => (mb as SettlementStatus).settlement_status === 'sent'
   ).length;
 
-  const progressPercent = Math.round((settledMembers / totalMembers) * 100);
+  // Guard the empty-breakdowns case: 0/0 would render NaN%.
+  const progressPercent = totalMembers > 0 ? Math.round((settledMembers / totalMembers) * 100) : 0;
 
   const totalOutstandingPaise = order.member_breakdowns
     .filter((mb) => (mb as SettlementStatus).settlement_status !== 'confirmed')

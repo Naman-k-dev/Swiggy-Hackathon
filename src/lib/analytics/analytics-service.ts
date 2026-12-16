@@ -113,20 +113,23 @@ class AnalyticsService {
       timestamp: new Date().toISOString(),
     };
 
-    this.events = [newEvent, ...this.events];
+    // Cap in-memory growth: unbounded prepend + full-array stringify on every
+    // event eventually exceeds localStorage quota and silently stops persisting.
+    this.events = [newEvent, ...this.events].slice(0, 500);
 
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(this.events));
       } catch {
-        // Storage fallback
+        // Quota or unavailable storage: keep the in-memory cap only.
       }
     }
 
-    // Optional Supabase logging if configured
+    // Optional Supabase logging if configured. Check the returned error so a
+    // failed insert is visible in dev console instead of silently dropped.
     if (isSupabaseConfigured && supabase) {
       try {
-        supabase
+        void supabase
           .from('circlematch_analytics_events')
           .insert({
             event: newEvent.event,
@@ -136,7 +139,11 @@ class AnalyticsService {
             properties: { ...newEvent.properties, source: newEvent.source },
             timestamp: newEvent.timestamp,
           })
-          .then(() => {});
+          .then(({ error }) => {
+            if (error && process.env.NODE_ENV !== 'production') {
+              console.warn('[analytics] Supabase insert failed:', error.message);
+            }
+          });
       } catch {
         // Safe silent fail for offline analytics
       }
@@ -228,10 +235,39 @@ class AnalyticsService {
       (e) => e.event === 'cart_finalized_after_ai' || e.event === 'order_finalized'
     ).length;
 
+    // Honest nulls when no data: never present invented 70/60 defaults as
+    // measured rates (the labelled target* fields below carry the hypotheses).
     const overallAcceptanceRate =
-      allGenerated > 0 ? Math.round((allAccepted / allGenerated) * 100) : 70;
+      allGenerated > 0 ? Math.round((allAccepted / allGenerated) * 100) : null;
     const overallConversionRate =
-      allStarts > 0 ? Math.round((allFinalized / allStarts) * 100) : 60;
+      allStarts > 0 ? Math.round((allFinalized / allStarts) * 100) : null;
+    // Real median decision time from recorded start→accept/finalize deltas;
+    // null when no session has both endpoints. (No invented 42s constant.)
+    const medianTimeToMatchSec = ((): number | null => {
+      const starts = new Map<string, number>();
+      const deltas: number[] = [];
+      for (const e of this.events) {
+        if (!e.sessionId) continue;
+        const t = Date.parse(e.timestamp);
+        if (!Number.isFinite(t)) continue;
+        if (e.event === 'circlematch_started' && !starts.has(e.sessionId)) {
+          starts.set(e.sessionId, t);
+        } else if (
+          (e.event === 'recommendation_accepted' ||
+            e.event === 'cart_finalized_after_ai' ||
+            e.event === 'order_finalized') &&
+          starts.has(e.sessionId)
+        ) {
+          deltas.push(Math.max(0, (t - starts.get(e.sessionId)!) / 1000));
+        }
+      }
+      if (deltas.length === 0) return null;
+      const sorted = [...deltas].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return Math.round(
+        sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
+      );
+    })();
 
     return {
       // Live genuine pilot telemetry
@@ -248,15 +284,15 @@ class AnalyticsService {
       targetDecisionTimeSec: 90, // Pilot Hypothesis: <90s decision vs unstructured messaging
       targetAOVPaise: 50000, // Pilot Target: ₹500 group order threshold
 
-      // Session counters
+      // Session counters (raw counts — no floor-at-1 fabrication)
       totalEventsCount: this.events.length,
-      totalMatchSessions: Math.max(allStarts, 1),
-      recommendationsGenerated: Math.max(allGenerated, 1),
-      recommendationsAccepted: Math.max(allAccepted, 1),
+      totalMatchSessions: allStarts,
+      recommendationsGenerated: allGenerated,
+      recommendationsAccepted: allAccepted,
       acceptanceRatePct: overallAcceptanceRate,
       cartConversionRatePct: overallConversionRate,
-      medianTimeToMatchSec: 42,
-      avgOrderValuePaiseWithAI: liveAvgOrderValue || 54000,
+      medianTimeToMatchSec,
+      avgOrderValuePaiseWithAI: liveAvgOrderValue ?? null,
       recentEvents: this.events.slice(0, 15),
     };
   }

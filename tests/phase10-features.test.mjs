@@ -171,16 +171,20 @@ test('pool: lifecycle transitions enforced; deadline expiry; no double finalize'
   assert.match(afterCutoff.reason, /deadline/i);
 });
 
-test('pool: approval only for invited circles; no duplicates; totals labelled simulation', () => {
+test('pool: approval only for invited circles; actor must be admin; no duplicates; totals labelled simulation', () => {
   const p = mkPool({ status: 'approval_pending' });
-  const outsider = pool.approveCircleToPool(p, 'c9');
+  const admin = { userId: 'admin-1', isCircleAdmin: true };
+  const intruder = pool.approveCircleToPool(p, 'c2', { userId: 'c2-member', isCircleAdmin: false }, NOW);
+  assert.equal(intruder.success, false);
+  assert.match(intruder.reason, /admin/i);
+  const outsider = pool.approveCircleToPool(p, 'c9', admin, NOW);
   assert.equal(outsider.success, false);
   assert.deepEqual(outsider.pool.participating_circle_ids, ['c1']);
-  const joined = pool.approveCircleToPool(p, 'c2');
+  const joined = pool.approveCircleToPool(p, 'c2', admin, NOW);
   assert.equal(joined.success, true);
   assert.deepEqual(joined.pool.participating_circle_ids, ['c1', 'c2']);
   assert.equal(joined.pool.status, 'open');
-  const again = pool.approveCircleToPool(joined.pool, 'c2');
+  const again = pool.approveCircleToPool(joined.pool, 'c2', admin, NOW);
   assert.equal(again.success, false);
   const totals = pool.calculatePoolTotals({ c1: 20000, c2: 15000 });
   assert.equal(totals.combinedSubtotalPaise, 35000);

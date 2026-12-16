@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { JudgeGuideModal } from '@/components/shared/JudgeGuideModal';
 import { AnalyticsModal } from '@/components/shared/AnalyticsModal';
 import { AddProfileModal } from '@/components/shared/AddProfileModal';
+import { authHeaders } from '@/lib/security/api-client';
 
 export function PersonaSwitcherBar() {
   const {
@@ -22,6 +23,14 @@ export function PersonaSwitcherBar() {
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [addProfileOpen, setAddProfileOpen] = useState(false);
   const [mcpStatus, setMcpStatus] = useState<{ isConnected: boolean; isLive: boolean } | null>(null);
+  // Two-tap inline confirm for destructive actions (reset / disconnect) —
+  // replaces blocking native confirm() dialogs.
+  const [confirmingAction, setConfirmingAction] = useState<string | null>(null);
+  useEffect(() => {
+    if (!confirmingAction) return;
+    const t = setTimeout(() => setConfirmingAction(null), 4000);
+    return () => clearTimeout(t);
+  }, [confirmingAction]);
 
   useEffect(() => {
     fetch('/api/auth/swiggy/status')
@@ -46,20 +55,29 @@ export function PersonaSwitcherBar() {
 
   const handleToggleMCP = async () => {
     if (mcpStatus?.isLive) {
-      if (confirm('Disconnect Swiggy Food MCP and switch to Campus Verified Demo Menus?')) {
-        await fetch('/api/auth/swiggy/disconnect', { method: 'POST' });
-        setMcpStatus({ isConnected: false, isLive: false });
-        window.location.reload();
+      if (confirmingAction !== 'disconnect') {
+        setConfirmingAction('disconnect');
+        return;
       }
+      setConfirmingAction(null);
+      await fetch('/api/auth/swiggy/disconnect', {
+        method: 'POST',
+        headers: { ...(await authHeaders(currentUser.id)) },
+      });
+      setMcpStatus({ isConnected: false, isLive: false });
+      window.location.reload();
     } else {
       window.location.href = '/api/auth/swiggy/authorize?mode=sandbox';
     }
   };
 
   const handleReset = () => {
-    if (confirm('Reset prototype to initial state?')) {
-      resetDemoData();
+    if (confirmingAction !== 'reset') {
+      setConfirmingAction('reset');
+      return;
     }
+    setConfirmingAction(null);
+    resetDemoData();
   };
 
   return (
@@ -128,7 +146,13 @@ export function PersonaSwitcherBar() {
                     mcpStatus?.isLive ? 'bg-emerald-500 animate-pulse' : 'bg-swiggy-orange'
                   }`}
                 />
-                <span>{mcpStatus?.isLive ? '🟢 Swiggy MCP Live' : '🏷️ Campus Demo'}</span>
+                <span>
+                  {confirmingAction === 'disconnect'
+                    ? 'Tap again to disconnect MCP'
+                    : mcpStatus?.isLive
+                      ? '🟢 Swiggy MCP Live'
+                      : '🏷️ Campus Demo'}
+                </span>
               </button>
 
               <button
@@ -165,7 +189,9 @@ export function PersonaSwitcherBar() {
                 title="Reset test data back to default"
               >
                 <RefreshCw className="w-3 h-3 text-swiggy-orange" />
-                <span className="hidden sm:inline">Reset</span>
+                <span className="hidden sm:inline">
+                  {confirmingAction === 'reset' ? 'Tap again to reset all!' : 'Reset'}
+                </span>
               </button>
             </div>
           </div>

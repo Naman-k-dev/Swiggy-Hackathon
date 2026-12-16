@@ -84,6 +84,30 @@ export const GUEST_USER: StudentProfile = {
 export const DEMO_PRESETS_ENABLED =
   process.env.NEXT_PUBLIC_ENABLE_DEMO_PRESETS !== 'false';
 
+/**
+ * Single notification funnel for store-level denial messages.
+ *
+ * Fires a `scc:notify` CustomEvent first so any toast host mounted in the
+ * tree can render it without blocking; falls back to alert() only when no
+ * listener handled it (defaultPrevented check). This keeps every existing
+ * call site behaviour-compatible while removing 11 hard alert()s.
+ */
+function notify(message: string): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    try {
+      const handled = !window.dispatchEvent(
+        new CustomEvent('scc:notify', { detail: { message }, cancelable: true })
+      );
+      if (handled) return; // a listener called preventDefault()
+    } catch {
+      // fall through to alert
+    }
+  }
+  if (typeof window !== 'undefined') {
+    alert(message);
+  }
+}
+
 function normalizeDietaryPref(pref?: string): StudentProfile['dietary_pref'] {
   if (!pref) return 'BOTH';
   const upper = pref.toUpperCase();
@@ -566,15 +590,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (type !== 'SYNC_ALL') return;
       // Do not mix demo broadcasts onto real authenticated accounts or vice versa
       if (scope && scope !== currentScopeRef.current) return;
-
-      if (payload.circles) setCircles(payload.circles);
-      if (payload.members) setMembers(payload.members);
-      if (payload.sessions) setSessions(payload.sessions);
-      if (payload.cartItems) setCartItems(payload.cartItems);
-      if (payload.demoOrders) setDemoOrders(payload.demoOrders);
-      if (payload.mealWindows) setMealWindows(payload.mealWindows);
-      if (payload.voteSessions) setVoteSessions(payload.voteSessions);
-      if (payload.activeRescueIssue !== undefined) setActiveRescueIssue(payload.activeRescueIssue);
+      // Validate shapes before touching state: a malformed (or hostile) tab
+      // message must not poison this tab with e.g. a non-array where render
+      // code calls .map/.filter. Only arrays are accepted for list fields.
+      if (!payload || typeof payload !== 'object') return;
+      if (Array.isArray(payload.circles)) setCircles(payload.circles);
+      if (Array.isArray(payload.members)) setMembers(payload.members);
+      if (Array.isArray(payload.sessions)) setSessions(payload.sessions);
+      if (Array.isArray(payload.cartItems)) setCartItems(payload.cartItems);
+      if (Array.isArray(payload.demoOrders)) setDemoOrders(payload.demoOrders);
+      if (Array.isArray(payload.mealWindows)) setMealWindows(payload.mealWindows);
+      if (Array.isArray(payload.voteSessions)) setVoteSessions(payload.voteSessions);
+      if (
+        payload.activeRescueIssue === null ||
+        (payload.activeRescueIssue !== undefined && typeof payload.activeRescueIssue === 'object')
+      ) {
+        setActiveRescueIssue(payload.activeRescueIssue);
+      }
     };
 
     return () => {
@@ -973,6 +1005,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const rest = DEMO_RESTAURANTS.find((r) => r.id === restaurantId);
       const restaurantName = rest ? rest.name : 'Campus Partner';
       const restaurantImage = rest ? rest.image : '';
+      // Guard against NaN/negative/huge values from form input: NaN would
+      // produce an Invalid Date cutoff, <=0 would expire instantly.
+      const safeCutoffMinutes = Number.isFinite(cutoffMinutes) && cutoffMinutes > 0
+        ? Math.min(240, Math.max(1, Math.trunc(cutoffMinutes)))
+        : 30;
 
       const newSession: OrderingSession = {
         id: useCloudPersistence ? createCloudId('sess') : `sess-${Date.now()}`,
@@ -982,7 +1019,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         restaurant_name: restaurantName,
         restaurant_image: restaurantImage,
         status: 'open',
-        cutoff_time: new Date(Date.now() + cutoffMinutes * 60000).toISOString(),
+        cutoff_time: new Date(Date.now() + safeCutoffMinutes * 60000).toISOString(),
         delivery_location: 'Hostel Main Gate / Common Reception',
         ready_member_ids: [],
         participations: {},
@@ -1020,7 +1057,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         { id: circle.id, adminId: circle.admin_id, inviteCode: circle.invite_code }
       );
       if (!check.allowed && !isCircleAdmin(circle.id)) {
-        alert(check.reason || 'Only the circle admin can lock the cart.');
+        notify(check.reason || 'Only the circle admin can lock the cart.');
         return;
       }
 
@@ -1046,7 +1083,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         { id: circle.id, adminId: circle.admin_id, inviteCode: circle.invite_code }
       );
       if (!check.allowed && !isCircleAdmin(circle.id)) {
-        alert(check.reason || 'Only the circle admin can reopen the cart.');
+        notify(check.reason || 'Only the circle admin can reopen the cart.');
         return;
       }
 
@@ -1170,9 +1207,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const user =
         (userId === currentUser.id ? currentUser : undefined) ||
         cloudProfiles.get(userId) ||
-        personas.find((p) => p.id === userId) ||
-        currentUser;
-      const budgetPaise = (user.preferred_budget || circle?.preferred_budget || 200) * 100;
+        personas.find((p) => p.id === userId);
+      // Unknown member: NEVER fall back to the current user's budget — that
+      // would show someone else's remaining budget as their own. Fail closed
+      // to just the circle default (₹200) when no profile is known.
+      const rupees = user?.preferred_budget || circle?.preferred_budget || 200;
+      const budgetPaise = (Number.isFinite(rupees) && rupees > 0 ? rupees : 200) * 100;
       const spentPaise = getMemberCartTotalPaise(sessionId, userId);
       return Math.max(0, budgetPaise - spentPaise);
     },
@@ -1201,7 +1241,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       // Non-admins can only add dishes for themselves
       if (effectiveUserId !== currentUser.id && !isActorAdmin) {
-        alert('Members can only add dishes to their own cart portion.');
+        notify('Members can only add dishes to their own cart portion.');
         return;
       }
 
@@ -1213,7 +1253,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           isMember || isActorAdmin
         );
         if (!authCheck.allowed) {
-          alert(authCheck.reason || 'Cannot add item to this session.');
+          notify(authCheck.reason || 'Cannot add item to this session.');
           return;
         }
       }
@@ -1301,7 +1341,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         if (session) {
           if (item.user_id !== currentUser.id && !isAdmin) {
-            alert('You can only edit your own dishes in the shared cart.');
+            notify('You can only edit your own dishes in the shared cart.');
             return prev;
           }
           const authCheck = canModifyCartItem(
@@ -1311,7 +1351,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             isMember || isAdmin
           );
           if (!authCheck.allowed) {
-            alert(authCheck.reason || 'Cannot modify cart.');
+            notify(authCheck.reason || 'Cannot modify cart.');
             return prev;
           }
         }
@@ -1358,7 +1398,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         if (session) {
           if (item.user_id !== currentUser.id && !isAdmin) {
-            alert('You can only remove your own dishes from the shared cart.');
+            notify('You can only remove your own dishes from the shared cart.');
             return prev;
           }
           const authCheck = canModifyCartItem(
@@ -1368,7 +1408,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             isMember || isAdmin
           );
           if (!authCheck.allowed) {
-            alert(authCheck.reason || 'Cannot remove item from cart.');
+            notify(authCheck.reason || 'Cannot remove item from cart.');
             return prev;
           }
         }
@@ -1558,13 +1598,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       const rest = DEMO_RESTAURANTS.find((r) => r.id === data.restaurantId);
+      // Clamp like startSession: NaN/negative values would persist an invalid
+      // cutoff and could expire a session the instant it starts.
+      const safeCutoffMinutesBefore =
+        Number.isFinite(data.cutoffMinutesBefore) && data.cutoffMinutesBefore > 0
+          ? Math.min(240, Math.max(1, Math.trunc(data.cutoffMinutesBefore)))
+          : 30;
       const newWindow: RecurringMealWindow = {
         id: useCloudPersistence ? createCloudId('mw') : `mw-${Date.now()}`,
         circle_id: data.circleId,
         meal_type: data.mealType,
         title: data.title,
         target_time: data.targetTime,
-        cutoff_minutes_before: data.cutoffMinutesBefore,
+        cutoff_minutes_before: safeCutoffMinutesBefore,
         recurrence: data.recurrence,
         preferred_restaurant_id: data.restaurantId,
         preferred_restaurant_name: rest ? rest.name : 'Campus Partner',
@@ -1578,7 +1624,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       let createdSession: OrderingSession | undefined;
       if (data.startSessionImmediately) {
-        const cutoffTime = new Date(Date.now() + data.cutoffMinutesBefore * 60000).toISOString();
+        const cutoffTime = new Date(Date.now() + safeCutoffMinutesBefore * 60000).toISOString();
         const newSession: OrderingSession = {
           id: useCloudPersistence ? createCloudId('sess') : `sess-${Date.now()}`,
           circle_id: data.circleId,
@@ -2135,17 +2181,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (issue: OrderRescueIssue, alternative: OrderRescueAlternative) => {
       const isActorAdmin = isCircleAdmin(issue.circle_id);
       if (currentUser.id !== issue.user_id && !isActorAdmin) {
-        alert('Only the affected student or circle admin can approve this replacement.');
+        notify('Only the affected student or circle admin can approve this replacement.');
         return;
       }
 
       const session = sessions.find((s) => s.id === issue.session_id);
       if (session && session.status !== 'open') {
-        alert('Cannot modify cart: Ordering session is locked or finalized.');
+        notify('Cannot modify cart: Ordering session is locked or finalized.');
         return;
       }
       if (session && session.cutoff_time && new Date(session.cutoff_time).getTime() < Date.now()) {
-        alert('Cannot modify cart: Session order cutoff deadline has expired.');
+        notify('Cannot modify cart: Session order cutoff deadline has expired.');
         return;
       }
 

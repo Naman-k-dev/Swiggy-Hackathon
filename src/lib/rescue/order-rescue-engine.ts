@@ -76,9 +76,12 @@ export function generateRescueAlternatives(
 
     // Price difference
     const priceDiffPaise = dish.price_paise - originalPricePaise;
-    if (priceDiffPaise <= 0) {
+    if (priceDiffPaise < 0) {
       matchScore += 10;
       reasons.push(`Saves ₹${Math.abs(Math.round(priceDiffPaise / 100))}`);
+    } else if (priceDiffPaise === 0) {
+      // Equal price saves nothing — don't claim a ₹0 "saving" or score bonus.
+      reasons.push('Same price as original');
     } else {
       reasons.push(`+₹${Math.round(priceDiffPaise / 100)} within budget`);
     }
@@ -152,7 +155,11 @@ export function detectOrderIssue(
   }
 
   const reason = customReason || defaultReason;
-  const userCartItems = currentCartItems.filter((i) => i.user_id === user.id);
+  // Scope spend to THIS session: cart state spans sessions/circles, and
+  // another session's items would overstate spend and shrink the budget.
+  const userCartItems = currentCartItems.filter(
+    (i) => i.user_id === user.id && (!sessionId || i.session_id === sessionId)
+  );
 
   const alternatives = generateRescueAlternatives(
     restaurant,
@@ -191,6 +198,7 @@ export function getJudgeDemoRescueScenarios(
   members: StudentProfile[],
   currentCartItems: CartItem[]
 ): Record<string, OrderRescueIssue> {
+  if (!members || members.length === 0) return {};
   const vegMember = members.find((m) => m.dietary_pref === 'VEG') || members[0];
   const regularMember = members.find((m) => m.id !== vegMember.id) || members[0];
 

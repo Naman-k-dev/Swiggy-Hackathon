@@ -29,6 +29,7 @@ import {
 import { findGroupMatches } from '@/lib/circlematch/group-matcher';
 import { analyticsService } from '@/lib/analytics/analytics-service';
 import { formatPaise } from '@/lib/utils';
+import { authHeaders } from '@/lib/security/api-client';
 import confetti from 'canvas-confetti';
 
 interface CircleMatchModalProps {
@@ -170,7 +171,7 @@ export function CircleMatchModal({ isOpen, onClose, circleId }: CircleMatchModal
     let candidateRestaurants = restaurants;
     if (dataSourceMode === 'live') {
       try {
-        const res = await fetch('/api/mcp/restaurants?mode=live');
+        const res = await fetch('/api/mcp/restaurants?mode=live', { headers: await authHeaders(currentUser.id) });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.restaurants) && data.restaurants.length > 0) {
@@ -210,9 +211,10 @@ export function CircleMatchModal({ isOpen, onClose, circleId }: CircleMatchModal
 
         // Progressive server-side Gemini explanation enhancement (non-blocking; deterministic math untouched)
         matchResult.recommendations.forEach((rec) => {
+          authHeaders(currentUser.id).then((headers) =>
           fetch('/api/circlematch/explain', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...headers },
             body: JSON.stringify({
               action: 'group_plan',
               restaurantName: rec.restaurantName,
@@ -229,6 +231,7 @@ export function CircleMatchModal({ isOpen, onClose, circleId }: CircleMatchModal
               })),
             }),
           })
+          )
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => {
               if (data?.explanation) {
@@ -943,9 +946,13 @@ export function CircleMatchModal({ isOpen, onClose, circleId }: CircleMatchModal
                       .reduce((s, p) => s + p.dishCostPaise, 0)
                   )}
                 </p>
-                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
-                  FREE Delivery &gt; ₹400
-                </span>
+                {customizedPlans
+                  .filter((p) => p.accepted)
+                  .reduce((s, p) => s + p.dishCostPaise, 0) >= 40000 && (
+                  <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
+                    Free delivery unlocked
+                  </span>
+                )}
               </div>
             </div>
 

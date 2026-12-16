@@ -160,9 +160,9 @@ export interface BusinessAnalyticsSummary {
   totalMatchSessions: number;
   recommendationsGenerated: number;
   recommendationsAccepted: number;
-  acceptanceRatePct: number;
-  cartConversionRatePct: number;
-  medianTimeToMatchSec: number;
-  avgOrderValuePaiseWithAI: number;
+  acceptanceRatePct: number | null;
+  cartConversionRatePct: number | null;
+  medianTimeToMatchSec: number | null;
+  avgOrderValuePaiseWithAI: number | null;
   recentEvents: AnalyticsEvent[];
 }

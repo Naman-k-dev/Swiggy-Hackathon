@@ -1,62 +1,82 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { swiggyMCPService } from '@/lib/services/swiggy-mcp-service';
+import { verifySignedCookieValue, signCookieValue, safeEqual } from '@/lib/security/cookie-signing';
 
 /**
- * Swiggy OAuth 2.1 Callback Route
- * Verifies OAuth state, retrieves PKCE code_verifier, and exchanges code for access token.
+ * Swiggy OAuth 2.1 Callback.
+ *
+ * Hardened contract (all failures → generic error codes, never raw messages):
+ * - The PKCE cookie MUST be present and HMAC-verified; unsigned cookies are
+ *   treated as absent (a forged cookie can never supply a verifier).
+ * - `state` must match (constant-time) or the flow aborts.
+ * - A non-empty verifier is required before any token exchange.
+ * - Sandbox codes (`sbx_auth_…`, minted only by our authorize route in
+ *   `?mode=sandbox`) still complete when state + verifier are valid.
+ * - Live exchanges never silently downgrade to sandbox on failure.
+ * - The issued token cookie is HMAC-signed; unsigned cookies are ignored
+ *   by every reader (see mcp-token.ts).
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
   const state = searchParams.get('state');
-  const error = searchParams.get('error');
+  const providerError = searchParams.get('error');
 
   const cookieStore = await cookies();
   const storedPkceRaw = cookieStore.get('swiggy_oauth_pkce')?.value;
+  const verifiedPkce = verifySignedCookieValue(storedPkceRaw);
 
   let returnTo = '/dashboard';
   let codeVerifier = '';
+  let stateMatches = false;
 
-  if (storedPkceRaw) {
+  if (verifiedPkce) {
     try {
-      const parsed = JSON.parse(storedPkceRaw);
-      const rawReturnTo = parsed.returnTo || '/dashboard';
-      returnTo = rawReturnTo.startsWith('/') && !rawReturnTo.startsWith('//') ? rawReturnTo : '/dashboard';
-      if (parsed.state === state) {
-        codeVerifier = parsed.codeVerifier;
+      const parsed = JSON.parse(verifiedPkce);
+      const rawReturnTo = typeof parsed.returnTo === 'string' ? parsed.returnTo : '/dashboard';
+      returnTo = rawReturnTo.startsWith('/') && !rawReturnTo.startsWith('//') && !rawReturnTo.includes('\\')
+        ? rawReturnTo
+        : '/dashboard';
+      if (typeof parsed.state === 'string' && state && safeEqual(parsed.state, state)) {
+        stateMatches = true;
+        codeVerifier = typeof parsed.codeVerifier === 'string' ? parsed.codeVerifier : '';
       }
     } catch {
-      // Cookie parsing error
+      // Corrupt signed payload — treat as missing flow state.
     }
   }
 
-  // Clear the single-use PKCE cookie
-  cookieStore.delete('swiggy_oauth_pkce');
-
-  if (error || !code) {
-    const errorRedirect = new URL(returnTo, request.url);
-    errorRedirect.searchParams.set('swiggy_error', error || 'missing_authorization_code');
-    return NextResponse.redirect(errorRedirect);
+  // Clear the single-use PKCE cookie regardless of outcome.
+  try {
+    cookieStore.delete('swiggy_oauth_pkce');
+  } catch {
+    // deleting an absent cookie is a no-op in most runtimes
   }
 
-  if (storedPkceRaw && !codeVerifier) {
-    const stateErrRedirect = new URL(returnTo, request.url);
-    stateErrRedirect.searchParams.set('swiggy_error', 'invalid_oauth_state');
-    return NextResponse.redirect(stateErrRedirect);
-  }
+  const fail = (genericCode: string) => {
+    const redirect = new URL(returnTo, request.url);
+    redirect.searchParams.set('swiggy_error', genericCode);
+    return NextResponse.redirect(redirect);
+  };
+
+  if (providerError) return fail('provider_denied');
+  if (!code) return fail('missing_authorization_code');
+  if (!verifiedPkce || !stateMatches) return fail('invalid_oauth_state');
+  if (!codeVerifier) return fail('invalid_oauth_state');
 
   try {
     const fallbackRedirectUri = new URL('/api/auth/swiggy/callback', request.url).toString();
-    // Exchange authorization code for OAuth 2.1 access token
     const tokenResponse = await swiggyMCPService.exchangeAuthorizationCode(
       code,
       codeVerifier,
       process.env.SWIGGY_REDIRECT_URI || fallbackRedirectUri
     );
 
-    // Securely set token in httpOnly cookie
-    cookieStore.set('swiggy_mcp_token', JSON.stringify(tokenResponse), {
+    const signedToken = signCookieValue(JSON.stringify(tokenResponse));
+    if (!signedToken) return fail('oauth_not_configured');
+
+    cookieStore.set('swiggy_mcp_token', signedToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -67,10 +87,8 @@ export async function GET(request: NextRequest) {
     const successRedirect = new URL(returnTo, request.url);
     successRedirect.searchParams.set('swiggy_auth', 'success');
     return NextResponse.redirect(successRedirect);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'token_exchange_failed';
-    const errRedirect = new URL(returnTo, request.url);
-    errRedirect.searchParams.set('swiggy_error', message);
-    return NextResponse.redirect(errRedirect);
+  } catch {
+    // Generic code only — never reflect provider/exception text into a URL.
+    return fail('token_exchange_failed');
   }
 }

@@ -81,16 +81,20 @@ export function OrderReadinessDashboard({
     setPickupEditing(false);
   };
 
+  // Two-tap confirm for locking while members are unready (replaces native
+  // confirm()). First tap arms the button and names the unready members;
+  // second tap within 5s locks.
+  const [lockConfirmArmed, setLockConfirmArmed] = useState(false);
+  const unreadyMembers = members.filter((m) => !readyMemberIds.includes(m.user_id));
+
   const handleAdminLock = () => {
     if (session.status === 'open') {
-      const unreadyMembers = members.filter((m) => !readyMemberIds.includes(m.user_id));
-      if (unreadyMembers.length > 0) {
-        const names = unreadyMembers.map((m) => m.profile.full_name.split(' ')[0]).join(', ');
-        const confirmLock = confirm(
-          `Notice: ${unreadyMembers.length} member(s) (${names}) have not marked themselves as ready yet.\n\nLock the group cart anyway?`
-        );
-        if (!confirmLock) return;
+      if (unreadyMembers.length > 0 && !lockConfirmArmed) {
+        setLockConfirmArmed(true);
+        setTimeout(() => setLockConfirmArmed(false), 5000);
+        return;
       }
+      setLockConfirmArmed(false);
       lockSession(session.id);
     } else {
       reopenSession(session.id);
@@ -400,7 +404,13 @@ export function OrderReadinessDashboard({
               {session.status === 'open' ? (
                 <>
                   <Lock className="w-3.5 h-3.5 text-charcoal-600 dark:text-slate-300" />
-                  <span>Lock Cart</span>
+                  <span>
+                    {lockConfirmArmed && unreadyMembers.length > 0
+                      ? `Lock anyway? ${unreadyMembers.length} not ready (${unreadyMembers
+                          .map((m) => m.profile.full_name.split(' ')[0])
+                          .join(', ')})`
+                      : 'Lock Cart'}
+                  </span>
                 </>
               ) : (
                 <>

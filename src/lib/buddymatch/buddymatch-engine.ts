@@ -25,6 +25,10 @@ export interface CircleCandidate {
   memberCount: number;
   maxCapacity: number;
   isDiscoverable: boolean;
+  /** Circle's dietary stance; absent ⇒ unknown (not penalized for it). */
+  dietaryPref?: 'VEG' | 'NON_VEG' | 'BOTH';
+  /** Days the circle orders; absent/empty ⇒ unknown (not penalized). */
+  activeDays?: string[];
 }
 
 export interface CompatibilityResult {
@@ -71,19 +75,60 @@ export function calculateBuddyMatchCompatibility(
     score -= 20;
   }
 
-  // Budget range overlap (in paise)
-  const studentMid = (student.budgetMinPaise + student.budgetMaxPaise) / 2;
-  const circleMid = (circle.budgetMinPaise + circle.budgetMaxPaise) / 2;
-  const budgetDiff = Math.abs(studentMid - circleMid);
+  // Budget: TRUE range overlap, not midpoint distance. Overlapping ranges
+  // (200–500 vs 450–900) are compatible even when midpoints are far apart;
+  // disjoint ranges are penalized by their gap, not midpoint distance.
+  const overlapPaise = Math.max(
+    0,
+    Math.min(student.budgetMaxPaise, circle.budgetMaxPaise) -
+      Math.max(student.budgetMinPaise, circle.budgetMinPaise)
+  );
+  const gapPaise =
+    overlapPaise > 0
+      ? 0
+      : Math.max(
+          0,
+          Math.max(student.budgetMinPaise, circle.budgetMinPaise) -
+            Math.min(student.budgetMaxPaise, circle.budgetMaxPaise)
+        );
 
-  if (budgetDiff <= 5000) { // Within ₹50
+  if (overlapPaise > 0) {
     score += 15;
-    reasons.push('Similar budget preferences');
-  } else if (budgetDiff <= 15000) {
+    reasons.push('Overlapping budget ranges');
+  } else if (gapPaise <= 5000) { // ≤ ₹50 gap
     score += 5;
-    reasons.push('Compatible budget range');
+    reasons.push('Nearly overlapping budget ranges');
   } else {
     score -= 15;
+  }
+
+  // Dietary compatibility (only when the circle declares a stance).
+  if (circle.dietaryPref && circle.dietaryPref !== 'BOTH' && student.dietaryPref !== 'BOTH') {
+    if (student.dietaryPref === circle.dietaryPref) {
+      score += 5;
+      reasons.push(`Matching ${student.dietaryPref === 'VEG' ? 'vegetarian' : 'non-vegetarian'} preference`);
+    } else {
+      score -= 30;
+      reasons.push('Conflicting dietary preference with this circle');
+    }
+  }
+
+  // Active-days overlap (only when both sides declare days).
+  if (
+    circle.activeDays &&
+    circle.activeDays.length > 0 &&
+    student.preferredDays &&
+    student.preferredDays.length > 0
+  ) {
+    const studentDays = new Set(student.preferredDays.map((d) => d.toLowerCase()));
+    const commonDays = circle.activeDays.filter((d) => studentDays.has(d.toLowerCase()));
+    if (commonDays.length === 0) {
+      score -= 25;
+      reasons.push('No common ordering days');
+    } else {
+      score += 5;
+      reasons.push(`Shared ordering days: ${commonDays.join(', ')}`);
+    }
   }
 
   // Cuisine interest overlap

@@ -9,8 +9,11 @@ export function cn(...inputs: ClassValue[]) {
  * Format integer paise into Indian Rupee display (e.g. 17900 -> ₹179 or ₹179.50)
  */
 export function formatPaise(paise: number, showDecimalsIfZero = false): string {
-  const rupees = paise / 100;
-  if (showDecimalsIfZero || paise % 100 !== 0) {
+  // Defensive: money is integer paise. NaN/Infinity render as ₹0 instead of
+  // "₹NaN"; fractional inputs are rounded to the nearest paise.
+  const safePaise = Number.isFinite(paise) ? Math.round(paise) : 0;
+  const rupees = safePaise / 100;
+  if (showDecimalsIfZero || safePaise % 100 !== 0) {
     return `₹${rupees.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
   return `₹${rupees.toLocaleString('en-IN')}`;
@@ -20,7 +23,8 @@ export function formatPaise(paise: number, showDecimalsIfZero = false): string {
  * Format a number in rupees directly
  */
 export function formatRupees(rupees: number): string {
-  return `₹${rupees.toLocaleString('en-IN')}`;
+  const safe = Number.isFinite(rupees) ? rupees : 0;
+  return `₹${safe.toLocaleString('en-IN')}`;
 }
 
 /**
@@ -57,7 +61,9 @@ export function calculateMemberSplit<
   }>();
 
   for (const item of items) {
-    const itemTotal = item.item_price_paise * item.quantity;
+    const price = Number.isFinite(item.item_price_paise) ? Math.max(0, Math.round(item.item_price_paise)) : 0;
+    const qty = Number.isFinite(item.quantity) ? Math.max(0, Math.trunc(item.quantity)) : 0;
+    const itemTotal = price * qty;
 
     const existing = memberMap.get(item.user_id) || {
       user_id: item.user_id,
@@ -69,7 +75,7 @@ export function calculateMemberSplit<
       items: [] as T[],
     };
 
-    existing.items_count += item.quantity;
+    existing.items_count += qty;
     existing.subtotal_paise += itemTotal;
     existing.items.push(item);
     memberMap.set(item.user_id, existing);
@@ -78,16 +84,24 @@ export function calculateMemberSplit<
   const memberCount = memberMap.size;
   if (memberCount === 0) return [];
 
-  // Split shared extra fee/discount equally among participating members
-  const netExtrasPaise = deliveryFeePaise + platformFeePaise - discountPaise;
-  const perMemberExtra = Math.round(netExtrasPaise / memberCount);
+  // Split shared fee/discount equally among participating members.
+  // Signed net extras: a discount larger than fees legitimately makes net
+  // extras negative (e.g. ₹50 discount vs ₹5 platform fee), and that must
+  // flow into shares so sum(share_paise) === subtotal + fees - discount
+  // EXACTLY — clamping at 0 would overstate every discounted order by the
+  // suppressed amount. Remainder distribution below keeps the sum exact for
+  // negative values too (floor division + [0,count) remainder).
+  const safeFee = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
+  const netExtrasPaise =
+    safeFee(deliveryFeePaise) + safeFee(platformFeePaise) - safeFee(discountPaise);
+  const baseExtra = Math.floor(netExtrasPaise / memberCount);
+  const remainder = netExtrasPaise - baseExtra * memberCount;
 
-  const breakdowns = Array.from(memberMap.values()).map((m) => {
+  return Array.from(memberMap.values()).map((m, idx) => {
+    const extraShare = baseExtra + (idx < remainder ? 1 : 0);
     return {
       ...m,
-      share_paise: Math.max(0, m.subtotal_paise + perMemberExtra),
+      share_paise: m.subtotal_paise + extraShare,
     };
   });
-
-  return breakdowns;
 }

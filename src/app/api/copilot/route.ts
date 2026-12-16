@@ -7,8 +7,11 @@ import {
   detectLanguage,
   sanitizeForPrompt,
   proposeAction,
+  validateToolCall,
 } from '@/lib/phase10/copilot-tools';
 import { MemberMealPreference } from '@/types/circlematch';
+import { getServerAuth, clientIp } from '@/lib/security/server-auth';
+import { rateLimited } from '@/lib/security/rate-limit';
 
 const MessageSchema = z.object({
   message: z.string().min(1).max(2000),
@@ -17,6 +20,10 @@ const MessageSchema = z.object({
   // validated and used ONLY for the requesting user's deterministic basket,
   // never trusted as identity. userId fields are ignored server-side.
   members_count: z.number().int().min(1).max(20).optional(),
+  // Conversation history is accepted for forward compatibility but NEVER
+  // executed: bounded, sanitised, and used only as reply context. Model
+  // text from history can never trigger tools or mutations.
+  history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(500) }).strict()).max(6).optional(),
 });
 
 function buildMembers(count: number, vegOnly: boolean, totalBudgetPaise?: number): MemberMealPreference[] {
@@ -42,36 +49,29 @@ function buildMembers(count: number, vegOnly: boolean, totalBudgetPaise?: number
  * POST /api/copilot — Campus Copilot server.
  *
  * Security model:
- * - Zod-validated input (bounded length), no DB/shell/tool execution from model text.
- * - Deterministic CircleMatch engine (findGroupMatches via Best Basket wrapper)
- *   is authoritative for prices/feasibility; Gemini is NOT used to invent data.
+ * - Authenticated (real Supabase bearer OR labelled demo header); identity
+ *   is never taken from the body. Unauthenticated requests get 401.
+ * - Zod-validated, bounded input. The allowlisted tool schemas
+ *   (validateToolCall) are enforced for the deterministic comparison the
+ *   route performs — non-allowlisted tools are rejected, never executed.
+ * - Deterministic CircleMatch engine (findGroupMatches via Best Basket
+ *   wrapper) is authoritative for prices/feasibility; Gemini is NOT used to
+ *   invent data and model text never mutates state.
  * - Read-only tools execute server-side only. Any state-changing action is
  *   returned as a reviewable proposal requiring_confirmation — never applied.
- * - In-memory per-process rate limit (defense-in-depth; cold-start resets it,
- *   documented limitation) + a hard wall-clock deadline.
+ * - Shared per-user + per-IP in-memory rate limiting (defense-in-depth;
+ *   cold-start resets it, documented limitation).
  * - Untrusted text is sanitized before being echoed into any prompt context.
  */
-const RATE_WINDOW_MS = 60_000;
-const RATE_MAX = 20;
-const rateState = new Map<string, { count: number; windowStart: number }>();
-
-function rateLimited(key: string): boolean {
-  const now = Date.now();
-  const entry = rateState.get(key);
-  if (!entry || now - entry.windowStart > RATE_WINDOW_MS) {
-    rateState.set(key, { count: 1, windowStart: now });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > RATE_MAX;
-}
-
 export async function POST(req: NextRequest) {
-  const ip =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown';
-  if (rateLimited(`copilot:${ip}`)) {
+  const auth = await getServerAuth(req);
+  if (!auth) {
+    return NextResponse.json(
+      { reply: 'Please sign in (or enable a demo persona) to use Campus Copilot.', provider: 'deterministic' },
+      { status: 401 }
+    );
+  }
+  if (rateLimited(`copilot:${auth.userId}`, 20) || rateLimited(`copilot-ip:${clientIp(req)}`, 60)) {
     return NextResponse.json(
       { reply: 'I am being asked too many questions right now. Please wait a moment and try again.', provider: 'deterministic' },
       { status: 429 }
@@ -106,6 +106,21 @@ export async function POST(req: NextRequest) {
   const totalBudgetPaise = intent.totalBudgetPaise;
 
   try {
+    // Enforce the allowlist schema for the deterministic comparison we are
+    // about to run. (Any future model-driven tool dispatch must pass this
+    // same gate; the route itself only ever runs compareFeasibleBaskets.)
+    const toolCheck = validateToolCall('compareFeasibleBaskets', {
+      members_count: groupSize,
+      ...(totalBudgetPaise ? { total_budget_paise: totalBudgetPaise } : {}),
+      veg_only: vegOnly,
+    });
+    if (!toolCheck.ok) {
+      return NextResponse.json(
+        { reply: 'That request could not be validated. Please rephrase with group size and budget.', provider: 'deterministic', language },
+        { status: 400 }
+      );
+    }
+
     const restaurants = await restaurantService.getRestaurants('demo');
     const members = buildMembers(groupSize, vegOnly, totalBudgetPaise);
     const { options, infeasibleReasons, evaluatedCount, feasibleCount } =
@@ -183,7 +198,15 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // Tool enumeration is authenticated-only (no unauthenticated discovery).
+  const auth = await getServerAuth(req);
+  if (!auth) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (rateLimited(`copilot-get:${auth.userId}`, 30)) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
   return NextResponse.json({
     status: 'ready',
     tools: [

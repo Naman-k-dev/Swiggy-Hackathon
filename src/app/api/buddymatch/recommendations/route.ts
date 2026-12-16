@@ -1,23 +1,49 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getServerAuth } from '@/lib/security/server-auth';
+import { rateLimited } from '@/lib/security/rate-limit';
 import { calculateBuddyMatchCompatibility, StudentPreferences, CircleCandidate } from '@/lib/buddymatch/buddymatch-engine';
+
+const MEAL_WINDOWS = ['Lunch', 'Dinner', 'Both', 'LateNight'] as const;
+type MealWindow = (typeof MEAL_WINDOWS)[number];
+
+const QuerySchema = z.object({
+  college: z.string().min(1).max(120).default('PW Institute of Innovation Noida'),
+  mealWindow: z.enum(MEAL_WINDOWS).default('Lunch'),
+  minPaise: z.coerce.number().int().min(0).max(10_000_000).default(15000),
+  maxPaise: z.coerce.number().int().min(0).max(10_000_000).default(35000),
+});
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
-    const college = searchParams.get('college') || 'PW Institute of Innovation Noida';
-    const mealWindow = (searchParams.get('mealWindow') as 'Lunch' | 'Dinner' | 'Both' | 'LateNight') || 'Lunch';
-    const minPaise = parseInt(searchParams.get('minPaise') || '15000', 10);
-    const maxPaise = parseInt(searchParams.get('maxPaise') || '35000', 10);
+    const auth = await getServerAuth(request);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (rateLimited(`buddymatch-rec:${auth.userId}`, 60)) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+    }
 
-    if (!userId) {
-      return NextResponse.json({ error: 'User ID required' }, { status: 400 });
+    const { searchParams } = new URL(request.url);
+    const parsed = QuerySchema.safeParse({
+      college: searchParams.get('college') ?? undefined,
+      mealWindow: searchParams.get('mealWindow') ?? undefined,
+      minPaise: searchParams.get('minPaise') ?? undefined,
+      maxPaise: searchParams.get('maxPaise') ?? undefined,
+    });
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid query parameters' }, { status: 400 });
+    }
+
+    const { college, mealWindow, minPaise, maxPaise } = parsed.data;
+    if (minPaise > maxPaise) {
+      return NextResponse.json({ error: 'minPaise must not exceed maxPaise' }, { status: 400 });
     }
 
     const student: StudentPreferences = {
-      userId,
+      userId: auth.userId,
       college,
-      preferredMealWindow: mealWindow,
+      preferredMealWindow: mealWindow as MealWindow,
       preferredDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
       budgetMinPaise: minPaise,
       budgetMaxPaise: maxPaise,
@@ -25,7 +51,6 @@ export async function GET(request: Request) {
       dietaryPref: 'BOTH',
     };
 
-    // Mock discoverable circles for campus pilot demonstration
     const mockCircles: CircleCandidate[] = [
       {
         circleId: 'circle-cse-lunch',
@@ -73,7 +98,7 @@ export async function GET(request: Request) {
         cuisineTags: ['Continental'],
         memberCount: 3,
         maxCapacity: 5,
-        isDiscoverable: false, // Must not appear
+        isDiscoverable: false,
       },
     ];
 
@@ -88,7 +113,7 @@ export async function GET(request: Request) {
       count: recommendations.length,
       recommendations,
     });
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal server error', details: (error as Error).message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

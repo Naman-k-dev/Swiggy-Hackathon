@@ -15,6 +15,7 @@ import {
   TimeSpentChoosing,
 } from '@/types/pilot-lab';
 import { pilotLabService } from '@/lib/pilot/pilot-lab-service';
+import { authHeaders } from '@/lib/security/api-client';
 
 interface StudentFeedbackModalProps {
   isOpen: boolean;
@@ -117,10 +118,12 @@ export function StudentFeedbackModal({
         isSimulatedDemo: false,
       });
 
-      // Also POST to API route for server/Supabase bridge
+      // Also POST to API route for server/Supabase bridge (authenticated;
+      // the server binds the submission to the caller and checks consent).
+      const headers = await authHeaders(currentUser.id);
       await fetch('/api/pilot/survey', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: currentUser.id,
           studentName: currentUser.full_name,

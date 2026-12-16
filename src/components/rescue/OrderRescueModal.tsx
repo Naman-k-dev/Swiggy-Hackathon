@@ -16,6 +16,7 @@ import {
 import { OrderRescueIssue, OrderRescueAlternative } from '@/types/order-rescue';
 import { StudentProfile } from '@/types';
 import { formatPaise } from '@/lib/utils';
+import { authHeaders } from '@/lib/security/api-client';
 
 interface OrderRescueModalProps {
   isOpen: boolean;
@@ -57,9 +58,11 @@ export function OrderRescueModal({
     let cancelled = false;
     setLoadingAi(true);
 
-    fetch('/api/circlematch/explain', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    authHeaders(currentUser.id)
+      .then((headers) =>
+        fetch('/api/circlematch/explain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({
         action: 'order_rescue',
         issueType: issue.scenario,
@@ -70,8 +73,9 @@ export function OrderRescueModal({
         replacementDishName: topAlt.dish_name,
         priceDiffRupees: Math.round(topAlt.price_diff_paise / 100),
         safetyNote: topAlt.reason || 'Verified compliant dish from the same restaurant.',
-      }),
-    })
+        }),
+        })
+      )
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data?.explanation) {

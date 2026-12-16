@@ -9,9 +9,10 @@ export function estimateEventFoodPlan(
   event: CampusEventCatering,
   restaurants: Restaurant[]
 ): { estimated_total_paise: number; per_person_paise: number; feasible_restaurants: { id: string; name: string; avg_item_paise: number; within_budget: boolean }[]; assumptions: string[]; capacity_note: string } {
-  const attendees = Math.max(1, event.confirmed_attendance || event.expected_attendance);
-  const feasible = restaurants.map((r) => {
-    const items = r.menu_categories.flatMap((c) => c.items);
+  const rawAttendees = event.confirmed_attendance || event.expected_attendance || 0;
+  const attendees = Number.isFinite(rawAttendees) ? Math.min(500, Math.max(1, Math.trunc(rawAttendees))) : 1;
+  const feasible = (restaurants || []).map((r) => {
+    const items = (r.menu_categories || []).flatMap((c) => c.items || []);
     const avg = items.length ? Math.round(items.reduce((s, i) => s + i.price_paise, 0) / items.length) : 0;
     return { id: r.id, name: r.name, avg_item_paise: avg, within_budget: avg <= event.per_person_budget_paise };
   }).sort((a, b) => a.avg_item_paise - b.avg_item_paise).slice(0, 5);
@@ -37,7 +38,10 @@ export function validateEventTransition(current: CampusEventCatering['status'], 
 }
 
 export function paginateAttendees<T>(items: T[], page: number, pageSize = 50): { pageItems: T[]; totalPages: number; total: number } {
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const safePage = Math.min(Math.max(1, page), totalPages);
-  return { pageItems: items.slice((safePage - 1) * pageSize, safePage * pageSize), totalPages, total: items.length };
+  const list = items || [];
+  const safeSize = Number.isFinite(pageSize) && pageSize > 0 ? Math.trunc(pageSize) : 50;
+  const safePageInput = Number.isFinite(page) ? Math.trunc(page) : 1;
+  const totalPages = Math.max(1, Math.ceil(list.length / safeSize));
+  const safePage = Math.min(Math.max(1, safePageInput), totalPages);
+  return { pageItems: list.slice((safePage - 1) * safeSize, safePage * safeSize), totalPages, total: list.length };
 }

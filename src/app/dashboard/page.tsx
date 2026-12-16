@@ -27,6 +27,9 @@ import { BuddyMatchModal } from '@/components/buddymatch/BuddyMatchModal';
 import { CircleGuardActivityModal } from '@/components/security/CircleGuardActivityModal';
 import { PrivacySettingsModal } from '@/components/security/PrivacySettingsModal';
 import { PilotLabDashboardModal } from '@/components/pilot/PilotLabDashboardModal';
+import { BestBasketDrawer } from '@/components/phase10/BestBasketDrawer';
+import { CampusWalletWidget } from '@/components/phase10/CampusWalletWidget';
+import { CampusCopilotLauncher } from '@/components/phase10/CampusCopilotLauncher';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -276,8 +279,8 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {/* My Circles Section */}
-      <section className="space-y-3" aria-labelledby="my-circles-heading">
+      {/* My Circles Section — id="circles" is the Navbar HOME→CIRCLES scroll target */}
+      <section id="circles" className="space-y-3 scroll-mt-20" aria-labelledby="my-circles-heading">
         <div className="flex items-center justify-between">
           <h2 id="my-circles-heading" className="text-lg font-black text-charcoal-900 dark:text-white tracking-tight">
             My Circles
@@ -377,9 +380,9 @@ export default function DashboardPage() {
         )}
       </section>
 
-      {/* Recent Order */}
+      {/* Recent Order — id="orders" is the Navbar ORDERS scroll target */}
       {recentOrder && (
-        <section className="space-y-3" aria-labelledby="recent-order-heading">
+        <section id="orders" className="space-y-3 scroll-mt-20" aria-labelledby="recent-order-heading">
           <h2 id="recent-order-heading" className="text-lg font-black text-charcoal-900 dark:text-white tracking-tight">
             Recent Order
           </h2>
@@ -497,6 +500,13 @@ export default function DashboardPage() {
 
       {/* Campus Pilot Lab Modal */}
       <PilotLabDashboardModal isOpen={pilotLabOpen} onClose={() => setPilotLabOpen(false)} currentUser={currentUser} />
+
+      {/* Phase 10 — progressive-disclosure contextual surfaces (Home stays light) */}
+      <section aria-label="Phase 10 campus tools" className="space-y-4 mt-6">
+        <BestBasketDrawer />
+        {currentUser && <CampusWalletWidget userId={currentUser.id} />}
+      </section>
+      <CampusCopilotLauncher />
     </div>
   );
 }

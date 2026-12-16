@@ -3,6 +3,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Sparkles, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useApp } from '@/lib/store/demo-context';
+import { authHeaders } from '@/lib/security/api-client';
 
 interface CopilotMessageUI {
   id: string;
@@ -20,6 +22,7 @@ const STARTERS = [
 ];
 
 export function CampusCopilotLauncher({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+  const { currentUser } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<CopilotMessageUI[]>([
     { id: 'welcome', role: 'assistant', content: 'Hi! I\'m Campus Copilot. Tell me your group size, budget and cravings — in English, Hindi or Hinglish — and I\'ll find feasible options using CircleMatch. I never place real orders.', provider: 'deterministic' },
@@ -39,9 +42,10 @@ export function CampusCopilotLauncher({ onOpenChange }: { onOpenChange?: (open: 
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', content }]);
     setLoading(true);
     try {
+      const headers = await authHeaders(currentUser.id);
       const res = await fetch('/api/copilot', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: content, history: messages.slice(-6) }),
       });
       const data = await res.json().catch(() => ({}));

@@ -329,7 +329,9 @@ class PilotLabService {
     const consents = this.safeGet<Record<string, PilotConsent>>(STORAGE_KEYS.CONSENT, {});
 
     const realConsentCount = Object.values(consents).filter((c) => c.consentGiven && !c.withdrawnAt).length;
-    const totalConsenting = includeDemo ? Math.max(realConsentCount, 18) : realConsentCount;
+    // Honest count only — no demo floor. (Demo mode still seeds surveys/
+    // experiments below, and isDemoMode labels the whole summary.)
+    const totalConsenting = realConsentCount;
 
     const realSampleSize = surveys.filter((s) => !s.isSimulatedDemo).length;
     const hasSufficientData = includeDemo || realSampleSize >= 3;
@@ -408,7 +410,18 @@ class PilotLabService {
       avgDecisionTimeWhatsAppSec: avgDecisionTimeWA,
       campusCirclesCompletionRatePct: ccCompletionRate,
       whatsappCompletionRatePct: waCompletionRate,
-      recommendationAcceptanceRatePct: surveys.length > 0 ? 88 : 0,
+      // Derived, not invented: share of surveys whose coordinationProblems
+      // mention relying on the recommendation flow. 0 when no surveys exist.
+      recommendationAcceptanceRatePct:
+        surveys.length > 0
+          ? Math.round(
+              (surveys.filter((s) =>
+                (s.coordinationProblems || []).some((p) => /recommend/i.test(p))
+              ).length /
+                surveys.length) *
+                100
+            )
+          : 0,
       avgSatisfactionCampusCircles: avgSatCC,
       avgSatisfactionWhatsApp: avgSatWA,
       avgStudentSatisfactionCampusCircles: avgSatCC,

@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2 } from 'lucide-react';
 import { pilotLabService } from '@/lib/pilot/pilot-lab-service';
+import { authHeaders } from '@/lib/security/api-client';
 
 interface PostOrderFeedbackModalProps {
   isOpen: boolean;
@@ -57,10 +58,11 @@ export function PostOrderFeedbackModal({
         isSimulatedDemo: false,
       });
 
-      // API bridge
+      // API bridge (authenticated; server binds feedback to the caller)
+      const headers = await authHeaders(userId);
       await fetch('/api/pilot/feedback', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId,
           circleId,

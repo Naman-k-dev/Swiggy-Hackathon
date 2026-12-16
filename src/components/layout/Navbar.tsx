@@ -275,7 +275,7 @@ export function Navbar() {
                   <button className="relative p-2 text-charcoal-400 dark:text-slate-500 hover:text-swiggy-orange rounded-xl">
                     <ShoppingBag className="w-5 h-5" />
                     {activeCartCount > 0 && (
-                      <span className="absolute -top-1 -right-1 bg-swiggy-orange text-white text-[8px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center">
+                      <span className="absolute -top-1 -right-1 bg-swiggy-orange text-white text-[8px] font-black w-5 h-5 rounded-full flex items-center justify-center">
                         {activeCartCount}
                       </span>
                     )}

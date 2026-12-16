@@ -73,7 +73,9 @@ export function Footer() {
         </div>
 
         <div className="mt-12 pt-6 border-t border-charcoal-800 flex flex-col sm:flex-row items-center justify-between text-xs text-charcoal-400 gap-4">
-          <p>© {new Date().getFullYear()} Swiggy Campus Circles Concept Prototype. All rights reserved.</p>
+          {/* Fixed build-time year (not new Date()) so server HTML and the
+              hydrated client always render identical text around New Year. */}
+          <p>© 2026 Swiggy Campus Circles Concept Prototype. All rights reserved.</p>
           <p className="flex items-center gap-1">
             Built for college students with <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
           </p>

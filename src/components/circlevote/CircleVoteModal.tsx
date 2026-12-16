@@ -19,6 +19,7 @@ import {
 import { CircleVoteSession, CircleVoteOption } from '@/types/circlevote';
 import { Restaurant, StudentProfile } from '@/types';
 import { resolveVoteWinner } from '@/lib/circlevote/circlevote-engine';
+import { authHeaders } from '@/lib/security/api-client';
 
 interface CircleVoteModalProps {
   isOpen: boolean;
@@ -107,9 +108,11 @@ export function CircleVoteModal({
     let cancelled = false;
     setLoadingAi(true);
 
-    fetch('/api/circlematch/explain', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    authHeaders(currentUser.id)
+      .then((headers) =>
+        fetch('/api/circlematch/explain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({
         action: 'vote_decision',
         winningRestaurantName: winningOpt.restaurant_name,
@@ -120,8 +123,9 @@ export function CircleVoteModal({
         dietaryNotes: winningOpt.dietary_summary,
         isTieBreak: Boolean(session.winner_reason?.toLowerCase().includes('tie-break')),
         tieBreakReason: session.winner_reason,
-      }),
-    })
+        }),
+        })
+      )
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data?.explanation) {
@@ -230,7 +234,13 @@ export function CircleVoteModal({
                           {r.name}
                         </p>
                         <p className="text-[10px] text-charcoal-500 dark:text-slate-400">
-                          {r.cuisine.slice(0, 2).join(' • ')} • ₹{r.price_for_one}/one
+                          {[
+                            r.cuisine.length > 0 ? r.cuisine.slice(0, 2).join(' • ') : null,
+                            // 0 means the provider sent no cost — hide it rather than showing ₹0.
+                            r.price_for_one > 0 ? `₹${r.price_for_one}/one` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
                         </p>
                       </div>
                       {chosen && (

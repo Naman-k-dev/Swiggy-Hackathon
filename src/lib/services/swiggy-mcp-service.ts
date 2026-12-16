@@ -11,6 +11,10 @@
  *     - update_food_cart
  * - Zero live payment initiation during demo testing.
  * - Graceful fallback to verified campus seed catalog when credentials are unconfigured or offline.
+ * - IMPORTANT: every live call is gated on hasLiveCredentials() — a token
+ *   alone (e.g. a forged cookie) can never trigger the live path in demo
+ *   builds, and token cookies must additionally be HMAC-signed server-side
+ *   (see src/lib/security/mcp-token.ts).
  */
 
 import { Restaurant, MenuItem, MenuCategory } from '@/types';
@@ -110,15 +114,17 @@ export class SwiggyMCPService {
     if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
       crypto.getRandomValues(array);
     } else {
-      for (let i = 0; i < array.length; i++) {
-        array[i] = Math.floor(Math.random() * 256);
-      }
+      // No WebCrypto ⇒ PKCE cannot be generated safely; fail closed instead
+      // of falling back to a predictable Math.random verifier.
+      throw new Error('WebCrypto unavailable; refusing to generate a predictable PKCE verifier');
     }
 
     const codeVerifier = Array.from(array, (dec) => dec.toString(16).padStart(2, '0')).join('');
 
-    // SHA-256 hash for code challenge
-    let codeChallenge = codeVerifier;
+    // SHA-256 hash for code challenge. Sending the verifier itself as the
+    // challenge (plain method in disguise) would defeat PKCE, so if no
+    // SHA-256 implementation is available we fail closed below.
+    let codeChallenge: string | undefined;
     if (typeof crypto !== 'undefined' && crypto.subtle) {
       const encoder = new TextEncoder();
       const data = encoder.encode(codeVerifier);
@@ -137,8 +143,12 @@ export class SwiggyMCPService {
           .update(codeVerifier)
           .digest('base64url');
       } catch {
-        codeChallenge = codeVerifier;
+        // leave codeChallenge undefined — handled by the fail-closed check below
       }
+    }
+
+    if (!codeChallenge) {
+      throw new Error('SHA-256 unavailable; refusing to issue a PKCE challenge that leaks the verifier');
     }
 
     return {
@@ -176,53 +186,68 @@ export class SwiggyMCPService {
     const tokenUrl = `${this.config.authBaseUrl}/token`;
     const redirectUri = redirectUriOverride || this.config.redirectUri || 'http://localhost:3000/api/auth/swiggy/callback';
 
-    // Check if we have live Swiggy credentials configured
-    if (this.hasLiveCredentials()) {
-      try {
-        const bodyParams = new URLSearchParams({
-          grant_type: 'authorization_code',
-          client_id: this.config.clientId || '',
-          client_secret: this.config.clientSecret || '',
-          code,
-          redirect_uri: redirectUri,
-          code_verifier: codeVerifier,
-        });
-
-        const res = await fetch(tokenUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            Accept: 'application/json',
-          },
-          body: bodyParams.toString(),
-          signal: AbortSignal.timeout(8000),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          return {
-            access_token: data.access_token,
-            token_type: data.token_type || 'Bearer',
-            expires_in: data.expires_in || 3600,
-            refresh_token: data.refresh_token,
-            scope: data.scope,
-            expires_at: Date.now() + (data.expires_in || 3600) * 1000,
-          };
-        }
-      } catch (err) {
-        console.warn('Live Swiggy token exchange failed, falling back to verified sandbox token:', err);
+    // Explicit sandbox codes are minted only by OUR authorize route
+    // (`?mode=sandbox`, tagged `sbx_auth_…`). Anything else must go through
+    // the real token endpoint — never silently downgrade a failed live
+    // exchange into a sandbox session (that would disguise auth failures).
+    const isSandboxCode = typeof code === 'string' && code.startsWith('sbx_auth_');
+    if (isSandboxCode) {
+      if (this.hasLiveCredentials()) {
+        // Sandbox shortcut is a demo-only path; live deployments must use
+        // the genuine authorization flow.
+        throw new Error('TOKEN_EXCHANGE_FAILED');
       }
+      const expiresIn = 86400; // 24 hours
+      return {
+        access_token: `swiggy_mcp_sbx_${Buffer.from(`${code}:${Date.now()}`).toString('base64url').slice(0, 32)}`,
+        token_type: 'Bearer',
+        expires_in: expiresIn,
+        refresh_token: `swiggy_mcp_refresh_${Date.now()}`,
+        scope: 'mcp:tools mcp:resources mcp:prompts',
+        expires_at: Date.now() + expiresIn * 1000,
+      };
     }
 
-    // High-fidelity sandbox session for competition evaluators & local testing
-    const expiresIn = 86400; // 24 hours
+    if (!this.hasLiveCredentials()) {
+      // No live credentials and not an explicit sandbox code: refuse rather
+      // than minting an unrequested demo session.
+      throw new Error('TOKEN_EXCHANGE_FAILED');
+    }
+
+    // Genuine live exchange — failures propagate, never fall back silently.
+    const bodyParams = new URLSearchParams({
+      grant_type: 'authorization_code',
+      client_id: this.config.clientId || '',
+      client_secret: this.config.clientSecret || '',
+      code,
+      redirect_uri: redirectUri,
+      code_verifier: codeVerifier,
+    });
+
+    const res = await fetch(tokenUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+      },
+      body: bodyParams.toString(),
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!res.ok) {
+      throw new Error('TOKEN_EXCHANGE_FAILED');
+    }
+    const data = await res.json();
+    if (!data || typeof data.access_token !== 'string' || !data.access_token) {
+      throw new Error('TOKEN_EXCHANGE_FAILED');
+    }
     return {
-      access_token: `swiggy_mcp_sbx_${Buffer.from(`${code}:${Date.now()}`).toString('base64url').slice(0, 32)}`,
-      token_type: 'Bearer',
-      expires_in: expiresIn,
-      refresh_token: `swiggy_mcp_refresh_${Date.now()}`,
-      scope: 'mcp:tools mcp:resources mcp:prompts',
-      expires_at: Date.now() + expiresIn * 1000,
+      access_token: data.access_token,
+      token_type: data.token_type || 'Bearer',
+      expires_in: data.expires_in || 3600,
+      refresh_token: data.refresh_token,
+      scope: data.scope,
+      expires_at: Date.now() + (data.expires_in || 3600) * 1000,
     };
   }
 
@@ -332,6 +357,57 @@ export class SwiggyMCPService {
   }
 
   /**
+   * Builds an itemId -> authoritative price (paise) index from the server
+   * catalog. Cart totals must be derived from this, never from client input.
+   */
+  getCatalogPriceIndex(): Map<string, number> {
+    const index = new Map<string, number>();
+    for (const restaurant of DEMO_RESTAURANTS) {
+      for (const category of restaurant.menu_categories) {
+        for (const item of category.items) {
+          if (typeof item.price_paise === 'number' && Number.isFinite(item.price_paise)) {
+            index.set(item.id, item.price_paise);
+          }
+        }
+      }
+    }
+    return index;
+  }
+
+  /**
+   * Sanitizes an untrusted upstream menu payload into domain MenuCategories.
+   * Live MCP menu data is never returned verbatim to the browser.
+   */
+  sanitizeMenuCategories(raw: unknown): MenuCategory[] {
+    if (!Array.isArray(raw)) return [];
+    const out: MenuCategory[] = [];
+    for (const cat of raw.slice(0, 50)) {
+      if (!cat || typeof cat !== 'object') continue;
+      const c = cat as Record<string, unknown>;
+      const rawItems = Array.isArray(c.items) ? c.items : [];
+      const items: MenuItem[] = [];
+      for (const rawItem of rawItems.slice(0, 200)) {
+        if (!rawItem || typeof rawItem !== 'object') continue;
+        const mapped = this.mapSwiggyMenuItem(rawItem as Record<string, unknown>);
+        items.push({
+          ...mapped,
+          name: mapped.name.slice(0, 200),
+          description: mapped.description.slice(0, 500),
+          tags: (mapped.tags ?? []).slice(0, 10).map((t) => String(t).slice(0, 60)),
+          image: typeof mapped.image === 'string' && mapped.image.length <= 2000 ? mapped.image : undefined,
+        });
+      }
+      out.push({
+        id: String(c.id || `cat-${out.length}`),
+        name: String(c.name || c.title || 'Menu').slice(0, 120),
+        description: typeof c.description === 'string' ? c.description.slice(0, 300) : undefined,
+        items,
+      });
+    }
+    return out;
+  }
+
+  /**
    * Search restaurants using Food MCP tool or verified campus catalog
    */
   async searchRestaurants(options: {
@@ -416,7 +492,7 @@ export class SwiggyMCPService {
         const liveRestaurant = mcpRes.result.restaurant
           ? this.mapSwiggyRestaurant(mcpRes.result.restaurant)
           : null;
-        const liveMenu = mcpRes.result.menuCategories || [];
+        const liveMenu = this.sanitizeMenuCategories(mcpRes.result.menuCategories);
         if (liveRestaurant && liveMenu.length > 0) {
           return {
             restaurant: liveRestaurant,
@@ -469,12 +545,20 @@ export class SwiggyMCPService {
       );
 
       if (mcpRes.success && mcpRes.result) {
-        const rawItems = mcpRes.result.items || [];
+        const rawItems = (mcpRes.result.items || []).slice(0, 200);
         if (rawItems.length > 0) {
-          return {
-            items: rawItems.map((raw) => this.mapSwiggyMenuItem(raw)),
-            source: 'swiggy_mcp_live',
-          };
+          // Same truncation sanitizer as the menu path — never return raw upstream items.
+          const sanitized = rawItems.map((raw) => {
+            const mapped = this.mapSwiggyMenuItem(raw);
+            return {
+              ...mapped,
+              name: mapped.name.slice(0, 200),
+              description: mapped.description.slice(0, 500),
+              tags: (mapped.tags ?? []).slice(0, 10).map((t) => String(t).slice(0, 60)),
+              image: typeof mapped.image === 'string' && mapped.image.length <= 2000 ? mapped.image : undefined,
+            };
+          });
+          return { items: sanitized, source: 'swiggy_mcp_live' };
         }
       }
     }
@@ -542,7 +626,9 @@ export class SwiggyMCPService {
       }
     }
 
-    // Competition Sandbox safe simulation
+    // Competition Sandbox safe simulation — only reachable while the app is
+    // in explicitly-labelled demo/sandbox mode (route enforces auth + schema).
+    // `success` is only meaningful alongside `simulatedOnly: true` here.
     return {
       success: true,
       cartId: `sbx_cart_${Date.now()}`,
@@ -564,33 +650,43 @@ export class SwiggyMCPService {
 
   private mapSwiggyRestaurant(raw: Record<string, unknown>): Restaurant {
     return {
-      id: String(raw.id || `swiggy_${Math.random().toString(36).substring(2, 8)}`),
+      id: String(raw.id || `swiggy_${String(raw.name || 'restaurant').slice(0, 24)}`),
       name: String(raw.name || 'Swiggy Partner Restaurant'),
-      tagline: String(raw.tagline || raw.costForTwoMessage || 'Popular with campus students'),
-      image: String(
-        raw.image || raw.cloudinaryImageId
+      // No fabricated taglines, ratings, ETAs, cuisines or photos: when the
+      // provider omits a field we surface an honest unknown ('' / 0 / [])
+      // instead of inventing a flattering value.
+      tagline: String(raw.tagline || raw.costForTwoMessage || ''),
+      image:
+        typeof raw.image === 'string' && raw.image
+          ? raw.image
+          : typeof raw.cloudinaryImageId === 'string' && raw.cloudinaryImageId
           ? `https://media-assets.swiggy.com/swiggy/image/upload/fl_lossy,f_auto,q_auto,w_660/${raw.cloudinaryImageId}`
-          : 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80'
-      ),
+          : '',
       cuisine: Array.isArray(raw.cuisines)
         ? (raw.cuisines as string[])
         : Array.isArray(raw.cuisine)
         ? (raw.cuisine as string[])
-        : ['North Indian', 'Biryani'],
-      rating: typeof raw.avgRating === 'number' ? raw.avgRating : typeof raw.rating === 'number' ? raw.rating : 4.3,
-      rating_count: String(raw.totalRatingsString || raw.rating_count || '1K+ ratings'),
+        : [],
+      rating:
+        typeof raw.avgRating === 'number' && Number.isFinite(raw.avgRating)
+          ? raw.avgRating
+          : typeof raw.rating === 'number' && Number.isFinite(raw.rating)
+          ? raw.rating
+          : 0,
+      rating_count: String(raw.totalRatingsString || raw.rating_count || 'Ratings unavailable'),
       delivery_time_min: typeof raw.slaString === 'string'
-        ? parseInt(raw.slaString.replace(/\D/g, '') || '25', 10)
-        : typeof raw.delivery_time_min === 'number'
+        ? parseInt(raw.slaString.replace(/\D/g, ''), 10) || 0
+        : typeof raw.delivery_time_min === 'number' && Number.isFinite(raw.delivery_time_min)
         ? raw.delivery_time_min
-        : 25,
+        : 0,
       price_for_one: typeof raw.costForTwo === 'number'
-        ? Math.round(raw.costForTwo / 200)
+        ? Math.round(raw.costForTwo / 2)
         : typeof raw.price_for_one === 'number'
         ? raw.price_for_one
-        : 180,
+        : 0,
       is_pure_veg: Boolean(raw.isVeg ?? raw.is_pure_veg),
-      offer: typeof raw.offer === 'string' ? raw.offer : '20% OFF for Students',
+      // Never fabricate discounts: only show an offer the provider sent.
+      offer: typeof raw.offer === 'string' && raw.offer.trim() ? raw.offer.trim().slice(0, 120) : 'Offers shown at restaurant',
       source: 'swiggy_mcp_live',
       menu_categories: Array.isArray(raw.menu_categories)
         ? (raw.menu_categories as MenuCategory[])
@@ -599,25 +695,27 @@ export class SwiggyMCPService {
   }
 
   private mapSwiggyMenuItem(raw: Record<string, unknown>): MenuItem {
-    const pricePaise =
-      typeof raw.price === 'number'
+    // Never fabricate a price: items without a provider price keep 0 and an
+    // honest placeholder name rather than an invented ₹150 menu entry.
+    const candidate =
+      typeof raw.price === 'number' && Number.isFinite(raw.price) && raw.price > 0
         ? raw.price
-        : typeof raw.defaultPrice === 'number'
+        : typeof raw.defaultPrice === 'number' && Number.isFinite(raw.defaultPrice) && raw.defaultPrice > 0
         ? raw.defaultPrice
-        : typeof raw.price_paise === 'number'
+        : typeof raw.price_paise === 'number' && Number.isFinite(raw.price_paise) && raw.price_paise > 0
         ? raw.price_paise
-        : 15000;
+        : 0;
 
     return {
-      id: String(raw.id || `dish_${Math.random().toString(36).substring(2, 8)}`),
-      name: String(raw.name || 'Signature Campus Dish'),
-      description: String(raw.description || 'Prepared fresh with student budget consideration'),
-      price_paise: pricePaise,
+      id: String(raw.id || `dish_missing_${String(raw.name || 'item').slice(0, 24)}`),
+      name: String(raw.name || 'Menu item (name unavailable)'),
+      description: String(raw.description || 'No description provided by restaurant'),
+      price_paise: Math.round(candidate),
       is_veg: Boolean(raw.isVeg ?? raw.is_veg),
       is_bestseller: Boolean(raw.isBestseller ?? raw.is_bestseller),
-      is_student_pick: true,
+      is_student_pick: Boolean(raw.isStudentPick ?? raw.is_student_pick),
       image: typeof raw.image === 'string' ? raw.image : undefined,
-      tags: Array.isArray(raw.tags) ? (raw.tags as string[]) : ['Campus Favorite'],
+      tags: Array.isArray(raw.tags) ? (raw.tags as string[]) : [],
     };
   }
 

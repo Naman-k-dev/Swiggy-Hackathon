@@ -243,17 +243,27 @@ export function resolveVoteWinner(session: CircleVoteSession): CircleVoteResult 
     throw new Error('No options available in voting session.');
   }
 
-  const totalVotesCast = Object.keys(session.votes).length;
+  // Single source of truth: derive counts from the votes map itself rather
+  // than the denormalized opt.vote_count, which can diverge (e.g. cloud
+  // hydration before the DB count trigger runs). totalVotesCast then equals
+  // sum(breakdown) by construction.
   const voteBreakdown: Record<string, number> = {};
   session.options.forEach((opt) => {
-    voteBreakdown[opt.id] = opt.vote_count;
+    voteBreakdown[opt.id] = 0;
   });
+  Object.values(session.votes).forEach((v) => {
+    if (v && typeof v === 'object' && v.option_id in voteBreakdown) {
+      voteBreakdown[v.option_id] += 1;
+    }
+  });
+  const totalVotesCast = Object.values(voteBreakdown).reduce((s, n) => s + n, 0);
+  const effectiveCount = (optId: string) => voteBreakdown[optId] ?? 0;
 
   // Sort candidates by the 4 deterministic criteria
   const sorted = [...session.options].sort((a, b) => {
     // Tier 1: Most votes
-    if (b.vote_count !== a.vote_count) {
-      return b.vote_count - a.vote_count;
+    if (effectiveCount(b.id) !== effectiveCount(a.id)) {
+      return effectiveCount(b.id) - effectiveCount(a.id);
     }
 
     // Tier 2: Highest verified group compatibility score
@@ -275,13 +285,13 @@ export function resolveVoteWinner(session: CircleVoteSession): CircleVoteResult 
 
   let tieBreakCriteria: CircleVoteResult['tieBreakCriteria'] = 'most_votes';
   let isTieBroken = false;
-  let reason = `${winner.restaurant_name} won with ${winner.vote_count} votes.`;
+  let reason = `${winner.restaurant_name} won with ${effectiveCount(winner.id)} votes.`;
 
-  if (runnerUp && runnerUp.vote_count === winner.vote_count) {
+  if (runnerUp && effectiveCount(runnerUp.id) === effectiveCount(winner.id)) {
     isTieBroken = true;
     if (winner.group_compatibility_score !== runnerUp.group_compatibility_score) {
       tieBreakCriteria = 'highest_compatibility';
-      reason = `Tie-break applied: Both restaurants received ${winner.vote_count} votes. ${winner.restaurant_name} selected due to higher group compatibility (${winner.group_compatibility_score}% vs ${runnerUp.group_compatibility_score}%).`;
+      reason = `Tie-break applied: Both restaurants received ${effectiveCount(winner.id)} votes. ${winner.restaurant_name} selected due to higher group compatibility (${winner.group_compatibility_score}% vs ${runnerUp.group_compatibility_score}%).`;
     } else if (winner.estimated_group_subtotal_paise !== runnerUp.estimated_group_subtotal_paise) {
       tieBreakCriteria = 'lowest_subtotal';
       reason = `Tie-break applied: Compatibility scores matched. ${winner.restaurant_name} selected for lower estimated group menu subtotal (₹${Math.round(winner.estimated_group_subtotal_paise / 100)}).`;
@@ -311,6 +321,11 @@ export function completeVoteSession(
 ): CircleVoteSession {
   if (adminUserId !== circleAdminId) {
     throw new Error('Only the circle admin can finalize the Decision Room voting session.');
+  }
+  // Mirror castVote: only an active session can complete. Re-completing a
+  // completed/cancelled session would resurrect it and overwrite the winner.
+  if (session.status !== 'active') {
+    throw new Error('Only an active voting session can be finalized.');
   }
 
   const result = resolveVoteWinner(session);

@@ -51,10 +51,20 @@ export function getBestBasketOptions(
   const order: Record<string, number> = { lowest_cost: 0, best_satisfaction: 1, balanced_equity: 2 };
   labeled.sort((a, b) => (order[a.recommendation_type] - order[b.recommendation_type]) || (a.total_paise - b.total_paise) || a.restaurant_id.localeCompare(b.restaurant_id));
 
-  if (groupBudgetPaise) {
-    // Filter out baskets exceeding group budget if feasible alternatives exist — strict, deterministic.
+  if (groupBudgetPaise !== undefined && Number.isFinite(groupBudgetPaise)) {
+    // Strict: when a group budget is stated, NEVER return over-budget baskets
+    // dressed as feasible. An empty result lets callers say "nothing fits"
+    // instead of presenting the cheapest overage as a recommendation.
     const within = labeled.filter((o) => o.total_paise <= groupBudgetPaise);
-    if (within.length > 0) return { options: within, infeasibleReasons: result.infeasibleReasons, evaluatedCount: result.evaluatedCount, feasibleCount: result.feasibleCount };
+    const reasons = [...result.infeasibleReasons];
+    if (within.length === 0 && labeled.length > 0) {
+      const cheapest = Math.min(...labeled.map((o) => o.total_paise));
+      reasons.push({
+        restaurantName: 'Group Budget Limit',
+        reasons: [`Cheapest basket ₹${(cheapest / 100).toFixed(0)} exceeds group budget ₹${(groupBudgetPaise / 100).toFixed(0)}`],
+      });
+    }
+    return { options: within, infeasibleReasons: reasons, evaluatedCount: result.evaluatedCount, feasibleCount: result.feasibleCount };
   }
 
   return { options: labeled, infeasibleReasons: result.infeasibleReasons, evaluatedCount: result.evaluatedCount, feasibleCount: result.feasibleCount };

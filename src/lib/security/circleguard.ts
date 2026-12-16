@@ -28,11 +28,15 @@ export function validateAdminPrivilege(
   return adminId === requesterId;
 }
 
-export function sanitizeInputString(input: string): string {
-  if (!input) return '';
+export function sanitizeInputString(input: unknown): string {
+  if (typeof input !== 'string') return '';
   return input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/on\w+="[^"]*"/g, '')
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
+    .replace(/<\/?[a-z][^>]*>/gi, ' ')
+    .replace(/\bon\w+\s*=\s*("[^"]*"|'[^']*'|[^\s"'`=<>]+)/gi, '')
+    .replace(/(javascript|data|vbscript)\s*:/gi, '')
+    .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, ' ')
+    .replace(/\s{2,}/g, ' ')
     .trim();
 }
 
@@ -41,7 +45,9 @@ export function generateSecurityAuditLog(event: SecurityAuditEvent): {
   timestamp: string;
   status: string;
 } {
-  const logId = `AUDIT-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+  const logId = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
+    ? `AUDIT-${crypto.randomUUID()}`
+    : `AUDIT-${Math.random().toString(36).substring(2, 12).toUpperCase()}-${Date.now().toString(36)}`;
   const timestamp = new Date().toISOString();
 
   // In production / database, this writes to security_audit_events table

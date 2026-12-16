@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
+import { authHeaders } from '@/lib/security/api-client';
 
 interface SecurityEvent {
   id: string;
@@ -31,7 +32,7 @@ export function CircleGuardActivityModal({ isOpen, onClose, userId }: { isOpen: 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/security/audit?userId=${userId}`);
+      const res = await fetch('/api/security/audit', { headers: await authHeaders(userId) });
       const data = await res.json();
       if (data.success) {
         setEvents(data.events);

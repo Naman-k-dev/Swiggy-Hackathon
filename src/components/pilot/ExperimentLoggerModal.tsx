@@ -5,6 +5,8 @@ import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, AlertCircle, Users, MessageSquare } from 'lucide-react';
 import { pilotLabService } from '@/lib/pilot/pilot-lab-service';
+import { useApp } from '@/lib/store/demo-context';
+import { authHeaders } from '@/lib/security/api-client';
 
 interface ExperimentLoggerModalProps {
   isOpen: boolean;
@@ -13,6 +15,7 @@ interface ExperimentLoggerModalProps {
 }
 
 export function ExperimentLoggerModal({ isOpen, onClose, onLogged }: ExperimentLoggerModalProps) {
+  const { currentUser } = useApp();
   const [experimentType, setExperimentType] = useState<'whatsapp_baseline' | 'campus_circles'>('campus_circles');
   const [groupName, setGroupName] = useState('');
   const [participantCount, setParticipantCount] = useState<number>(4);
@@ -52,10 +55,11 @@ export function ExperimentLoggerModal({ isOpen, onClose, onLogged }: ExperimentL
         isSimulatedDemo: false,
       });
 
-      // API bridge
+      // API bridge (authenticated)
+      const headers = await authHeaders(currentUser.id);
       await fetch('/api/pilot/experiments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           experimentType,
           groupName: groupName.trim(),

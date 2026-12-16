@@ -1,4 +1,7 @@
-export type DietaryPref = 'VEG' | 'NON_VEG' | 'BOTH';
+import type { DietaryPref } from './circlematch';
+import type { SettlementStatus } from './checkpoint1';
+
+export type { DietaryPref, SettlementStatus };
 export type CircleType = 'Classmates' | 'Hostel' | 'Friends' | 'Club' | 'Other';
 export type MemberRole = 'admin' | 'member';
 export type SessionStatus = 'open' | 'locked' | 'finalized' | 'cancelled';
@@ -8,6 +11,8 @@ export * from './circlematch';
 export * from './circlevote';
 export * from './order-rescue';
 export * from './pilot-lab';
+export * from './checkpoint1';
+export * from './phase10';
 
 export interface StudentProfile {
   id: string;
@@ -121,7 +126,7 @@ export interface MemberBreakdown {
   subtotal_paise: number;
   share_paise: number;
   items: CartItem[];
-  settlement_status?: 'pending' | 'sent' | 'confirmed';
+  settlement_status?: SettlementStatus;
 }
 
 export interface DemoOrderItem {

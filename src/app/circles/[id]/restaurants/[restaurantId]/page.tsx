@@ -75,6 +75,14 @@ export default function RestaurantMenuPage({ params }: MenuPageProps) {
     setTimeout(() => setToastMessage(null), 2500);
   };
 
+  // Two-tap confirm for switching the circle's active restaurant (replaces
+  // a blocking native confirm()). Stores the pending dish + target names.
+  const [pendingSwitch, setPendingSwitch] = useState<{
+    dish: { id: string; name: string; price_paise: number; is_veg: boolean };
+    fromName: string;
+    toName: string;
+  } | null>(null);
+
   const myBudgetPaise = (currentUser.preferred_budget || circle?.preferred_budget || 200) * 100;
   const remainingPaise = myBudgetPaise - mySubtotalPaise;
   const isOverBudget = remainingPaise < 0;
@@ -90,19 +98,32 @@ export default function RestaurantMenuPage({ params }: MenuPageProps) {
       session = startSession(circleId, restaurantId, 30);
     } else if (session.restaurant_id !== restaurantId) {
       if (isAdmin) {
+        // Ask via the inline two-tap toast instead of a blocking confirm().
+        // A second tap on the same dish executes the switch.
         if (
-          confirm(
-            `Switch active circle restaurant from ${session.restaurant_name} to ${restaurant?.name}?`
-          )
+          pendingSwitch &&
+          pendingSwitch.dish.id === dish.id &&
+          pendingSwitch.toName === restaurant?.name
         ) {
+          setPendingSwitch(null);
           session = startSession(circleId, restaurantId, 30);
         } else {
+          setPendingSwitch({
+            dish,
+            fromName: session.restaurant_name,
+            toName: restaurant?.name || 'this restaurant',
+          });
+          setToastMessage(
+            `Switch the circle's restaurant from "${session.restaurant_name}" to "${restaurant?.name}"? Tap the dish again to confirm.`
+          );
+          setTimeout(() => setToastMessage(null), 5000);
           return;
         }
       } else {
-        alert(
+        setToastMessage(
           `Your circle is currently ordering from "${session.restaurant_name}". Please order from that restaurant or ask the admin to switch.`
         );
+        setTimeout(() => setToastMessage(null), 5000);
         return;
       }
     }

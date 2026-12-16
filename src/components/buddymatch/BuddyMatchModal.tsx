@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Modal } from '@/components/ui/modal';
 import type { StudentProfile } from '@/types';
+import { authHeaders } from '@/lib/security/api-client';
 
 interface Recommendation {
   circleId: string;
@@ -42,7 +43,7 @@ export function BuddyMatchModal({ isOpen, onClose, userProfile }: { isOpen: bool
     if (!userProfile) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/buddymatch/recommendations?userId=${userProfile.id}&college=${encodeURIComponent(userProfile.college || 'PW Institute of Innovation Noida')}`);
+      const res = await fetch(`/api/buddymatch/recommendations?college=${encodeURIComponent(userProfile.college || 'PW Institute of Innovation Noida')}`, { headers: await authHeaders(userProfile.id) });
       const data = await res.json();
       if (data.success) {
         setRecommendations(data.recommendations);
@@ -58,12 +59,17 @@ export function BuddyMatchModal({ isOpen, onClose, userProfile }: { isOpen: bool
     if (!userProfile) return;
     setRequestStatus(prev => ({ ...prev, [circleId]: 'pending' }));
     try {
-      await fetch('/api/buddymatch/requests', {
+      const res = await fetch('/api/buddymatch/requests', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders(userProfile.id)) },
         body: JSON.stringify({ userId: userProfile.id, circleId, action: 'request' })
       });
-      // Simulate success
+      // Only show "sent" when the server actually accepted the request —
+      // a 401/403/500 must not be dressed up as success.
+      if (!res.ok) {
+        setRequestStatus(prev => ({ ...prev, [circleId]: 'idle' }));
+        return;
+      }
       setTimeout(() => {
         setRequestStatus(prev => ({ ...prev, [circleId]: 'sent' }));
       }, 1000);

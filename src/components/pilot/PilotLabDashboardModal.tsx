@@ -20,6 +20,7 @@ import {
 import { StudentProfile } from '@/types';
 import { PilotLabSummary } from '@/types/pilot-lab';
 import { pilotLabService } from '@/lib/pilot/pilot-lab-service';
+import { authHeaders } from '@/lib/security/api-client';
 import { StudentFeedbackModal } from './StudentFeedbackModal';
 import { ExperimentLoggerModal } from './ExperimentLoggerModal';
 
@@ -56,16 +57,67 @@ export function PilotLabDashboardModal({
     }
   }, [isOpen, isDemoMode, loadSummary]);
 
-  const handleWithdrawConsent = () => {
-    if (confirm('Are you sure you want to withdraw consent? All your survey and experiment feedback records will be purged immediately.')) {
-      pilotLabService.withdrawConsent(currentUser.id);
-      setWithdrawalSuccess(true);
-      loadSummary();
+  // Two-tap confirm for consent withdrawal (destructive; replaces native
+  // confirm()). First tap arms the button; second tap within 5s proceeds.
+  const [withdrawArmed, setWithdrawArmed] = useState<boolean>(false);
+
+  const handleWithdrawConsent = async () => {
+    if (!withdrawArmed) {
+      setWithdrawArmed(true);
+      setTimeout(() => setWithdrawArmed(false), 5000);
+      return;
     }
+    setWithdrawArmed(false);
+    pilotLabService.withdrawConsent(currentUser.id);
+    // Authenticated server-side withdrawal (best effort; local purge above
+    // is authoritative in demo mode). Server binds consent to the caller.
+    try {
+      const headers = await authHeaders(currentUser.id);
+      await fetch('/api/pilot/consent', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentName: currentUser.full_name, consentGiven: false, action: 'withdraw' }),
+      });
+    } catch {
+      // ignore bridge errors; local withdrawal already applied
+    }
+    setWithdrawalSuccess(true);
+    loadSummary();
   };
 
-  const handleDownloadCsv = () => {
-    window.open('/api/pilot/export', '_blank');
+  const handleDownloadCsv = async () => {
+    // Authenticated fetch (Bearer / demo header) → blob download. Real data
+    // requires a verified session; demo mode exports the simulated dataset.
+    try {
+      const headers = await authHeaders(currentUser.id);
+      const res = await fetch(`/api/pilot/export?includeDemo=${isDemoMode ? 'true' : 'false'}`, { headers });
+      if (!res.ok) {
+        // Fall back to the client-side simulated export so judges in demo
+        // mode still get a file; real exports never fall back silently.
+        if (isDemoMode) {
+          const csv = pilotLabService.exportResearchDataCSV(true);
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'swiggy_campus_pilot_research_demo_simulated.csv';
+          a.click();
+          URL.revokeObjectURL(url);
+        }
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = isDemoMode
+        ? 'swiggy_campus_pilot_research_demo_simulated.csv'
+        : 'swiggy_campus_pilot_research_real_consented.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Network failure: no file is better than a misleading one.
+    }
   };
 
   if (!isOpen) return null;
@@ -424,7 +476,7 @@ export function PilotLabDashboardModal({
               title="Withdraw research consent and delete all my responses"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Withdraw Consent
+              {withdrawArmed ? 'Tap again — deletes all my records' : 'Withdraw Consent'}
             </Button>
           </div>
         </div>

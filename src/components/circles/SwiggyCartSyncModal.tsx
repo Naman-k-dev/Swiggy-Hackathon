@@ -13,6 +13,8 @@ import {
 import { CartItem } from '@/types';
 import { formatPaise } from '@/lib/utils';
 import { analyticsService } from '@/lib/analytics/analytics-service';
+import { authHeaders } from '@/lib/security/api-client';
+import { useApp } from '@/lib/store/demo-context';
 
 interface SwiggyCartSyncModalProps {
   isOpen: boolean;
@@ -31,6 +33,7 @@ export function SwiggyCartSyncModal({
   cartItems,
   circleId,
 }: SwiggyCartSyncModalProps) {
+  const { currentUser } = useApp();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [syncResult, setSyncResult] = useState<{
     cartId?: string;
@@ -62,7 +65,7 @@ export function SwiggyCartSyncModal({
 
       const res = await fetch('/api/mcp/cart', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders(currentUser.id)) },
         body: JSON.stringify(payload),
       });
 

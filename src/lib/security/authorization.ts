@@ -71,7 +71,8 @@ export function canModifyCartItem(
 
   if (session.cutoffTime) {
     const cutoffDate = new Date(session.cutoffTime).getTime();
-    if (Date.now() > cutoffDate) {
+    // Fail closed: an unparseable cutoff must never be treated as "no deadline".
+    if (!Number.isFinite(cutoffDate) || Date.now() > cutoffDate) {
       return { allowed: false, reason: 'Session order cutoff deadline has expired.' };
     }
   }
