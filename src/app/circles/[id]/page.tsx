@@ -110,6 +110,7 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
   const [voteModalOpen, setVoteModalOpen] = useState(false);
   const [rescueModalOpen, setRescueModalOpen] = useState(false);
   const [reorderModalOrder, setReorderModalOrder] = useState<DemoOrder | null>(null);
+  const [activeSectionTab, setActiveSectionTab] = useState<'order' | 'schedule'>('order');
   const [deliveryLocation, setDeliveryLocation] = useState(
     activeSession?.delivery_location || 'Hostel Block C - Ground Floor Reception'
   );
@@ -285,107 +286,150 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* 1. Circle Header Banner */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-charcoal-100 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="rounded-3xl glass-card p-5 sm:p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-start sm:items-center gap-4">
-            <div className="w-16 h-16 rounded-3xl bg-charcoal-50 dark:bg-slate-800 border border-charcoal-100 dark:border-slate-800 flex items-center justify-center text-3xl shadow-sm flex-shrink-0">
+            <div className="w-14 h-14 rounded-2xl glass-pill flex items-center justify-center text-2xl flex-shrink-0">
               {circle.emoji || '🍱'}
             </div>
 
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl sm:text-3xl font-black text-charcoal-900 dark:text-white tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-black text-charcoal-900 dark:text-white tracking-tight">
                   {circle.name}
                 </h1>
                 <Badge variant="outline" size="sm">
                   {circle.type}
                 </Badge>
                 <Badge variant="orange" size="sm">
-                  Budget: ₹{circle.preferred_budget}/meal
+                  ₹{circle.preferred_budget}/meal
                 </Badge>
               </div>
 
-              <p className="text-xs sm:text-sm text-charcoal-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-charcoal-500 dark:text-zinc-400 font-medium">
                 {circle.college} • {members.length} Members
               </p>
 
-              <p className="text-xs text-charcoal-600 dark:text-slate-400 max-w-2xl leading-relaxed pt-1">
+              <p className="text-xs text-charcoal-600 dark:text-zinc-400 max-w-2xl leading-relaxed">
                 {circle.description || 'Active campus group for coordinating meals.'}
               </p>
             </div>
           </div>
 
-          {/* Top Actions */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          {/* Minimal Top Actions */}
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              size="md"
+              size="sm"
               onClick={() => setCircleMatchOpen(true)}
-              className="rounded-2xl gap-2 text-xs font-black shadow-md bg-gradient-to-r from-swiggy-orange to-amber-500 hover:from-swiggy-hover hover:to-amber-600 text-white transition-all transform hover:scale-[1.02]"
+              className="rounded-full gap-1.5 text-xs font-bold h-9 px-4 shadow-md shadow-orange-500/20 bg-gradient-to-r from-swiggy-orange to-orange-600 hover:from-orange-500 hover:to-orange-600 text-white border-none"
             >
-              <Sparkles className="w-4 h-4 text-white animate-pulse" />
-              <span>Find Our Perfect Meal ✨</span>
+              <Sparkles className="w-3.5 h-3.5 text-white" />
+              <span>Find Meal</span>
             </Button>
 
             <Button
               variant="outline"
-              size="md"
+              size="sm"
               onClick={() => setVoteModalOpen(true)}
-              className={`rounded-2xl gap-2 text-xs font-bold ${
+              className={`glass-pill rounded-full gap-1.5 text-xs font-bold h-9 px-3.5 ${
                 activeVoteSession?.status === 'active'
-                  ? 'border-swiggy-orange bg-orange-50/70 dark:bg-orange-500/20 text-swiggy-dark dark:text-orange-300 font-black ring-1 ring-orange-300 dark:ring-orange-500/40'
-                  : ''
+                  ? 'border-swiggy-orange text-swiggy-orange'
+                  : 'text-charcoal-700 dark:text-zinc-200'
               }`}
             >
-              <Vote className="w-4 h-4 text-swiggy-orange" />
-              <span>Decision Room 🗳️</span>
+              <Vote className="w-3.5 h-3.5 text-swiggy-orange" />
+              <span>Vote</span>
               {activeVoteSession?.status === 'active' && (
-                <span className="w-2 h-2 rounded-full bg-swiggy-orange animate-ping" />
+                <span className="w-1.5 h-1.5 rounded-full bg-swiggy-orange animate-ping" />
               )}
             </Button>
 
             <Button
               variant="outline"
-              size="md"
-              onClick={openRescueModal}
-              className="rounded-2xl gap-2 text-xs font-bold border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/30 hover:bg-amber-100/60 dark:hover:bg-amber-950/50 text-amber-900 dark:text-amber-300"
-            >
-              <LifeBuoy className="w-4 h-4 text-swiggy-orange" />
-              <span>Order Rescue AI 🛟</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              size="md"
+              size="sm"
               onClick={() => setInviteModalOpen(true)}
-              className="rounded-2xl gap-2 text-xs font-bold"
+              className="glass-pill rounded-full gap-1.5 text-xs font-bold h-9 px-3.5 text-charcoal-700 dark:text-zinc-200"
             >
-              <Share2 className="w-4 h-4 text-swiggy-orange" />
-              <span>Invite Members</span>
+              <Share2 className="w-3.5 h-3.5 text-swiggy-orange" />
+              <span>Invite</span>
             </Button>
-
-            {!activeSession && (
-              <Link href={`/circles/${circleId}/restaurants`}>
-                <Button size="md" variant="outline" className="rounded-2xl gap-2 text-xs font-bold">
-                  <Utensils className="w-4 h-4" />
-                  <span>Browse Restaurants</span>
-                </Button>
-              </Link>
-            )}
           </div>
         </div>
       </div>
 
-      {/* Phase 10 — CampusPool (simulation) + Timetable aggregate; shown contextually in Circles */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <CampusPoolWidget
-          circleId={circleId}
-          circleName={circle.name}
-          onProposePool={() => {}}
-        />
-        <TimetableSyncWidget />
+      {/* Segmented Section Switcher */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="inline-flex items-center p-1 rounded-full glass-pill">
+          <button
+            type="button"
+            onClick={() => setActiveSectionTab('order')}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+              activeSectionTab === 'order'
+                ? 'bg-swiggy-orange text-white shadow-sm'
+                : 'text-charcoal-600 dark:text-zinc-300 hover:text-charcoal-900 dark:hover:text-white'
+            }`}
+          >
+            Group Order & Cart
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSectionTab('schedule')}
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+              activeSectionTab === 'schedule'
+                ? 'bg-swiggy-orange text-white shadow-sm'
+                : 'text-charcoal-600 dark:text-zinc-300 hover:text-charcoal-900 dark:hover:text-white'
+            }`}
+          >
+            Schedule, Pools & Tools
+          </button>
+        </div>
+
+        {!activeSession && activeSectionTab === 'order' && (
+          <Link href={`/circles/${circleId}/restaurants`}>
+            <Button size="sm" variant="outline" className="glass-pill rounded-full gap-1.5 text-xs font-bold h-8 px-3.5 text-charcoal-700 dark:text-zinc-200">
+              <Utensils className="w-3.5 h-3.5 text-swiggy-orange" />
+              <span>Browse Restaurants</span>
+            </Button>
+          </Link>
+        )}
       </div>
+
+      {activeSectionTab === 'schedule' && (
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <CampusPoolWidget
+              circleId={circleId}
+              circleName={circle.name}
+              onProposePool={() => {}}
+            />
+            <TimetableSyncWidget />
+          </div>
+          <div className="rounded-3xl glass-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/15 flex items-center justify-center text-swiggy-orange">
+                <LifeBuoy className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-charcoal-900 dark:text-white">Order Rescue AI</h3>
+                <p className="text-xs text-charcoal-500 dark:text-zinc-400">
+                  Item out of stock or delayed? Get instant replacement dishes for your squad.
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={openRescueModal}
+              className="glass-pill rounded-full gap-1.5 text-xs font-bold h-9 px-4 text-amber-700 dark:text-amber-300"
+            >
+              <LifeBuoy className="w-3.5 h-3.5 text-swiggy-orange" />
+              <span>Open Order Rescue</span>
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Active Order Rescue Notification Banner */}
       {circleRescueIssue && (
@@ -425,7 +469,8 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
       )}
 
       {/* 2. Main Content Grid: 8 Cols (Active Order & Cart) + 4 Cols (Members Panel) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {activeSectionTab === 'order' && (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (8 cols): Ordering Session & Shared Cart */}
         <div className="lg:col-span-8 space-y-6">
           {/* Active Ordering Session Card (OrderReadinessDashboard) */}
@@ -440,7 +485,7 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
               onOpenFinalizeModal={() => setFinalizeModalOpen(true)}
             />
           ) : (
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-charcoal-100 dark:border-slate-800 p-8 text-center space-y-4">
+            <div className="rounded-3xl glass-card p-8 text-center space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-orange-50 dark:bg-orange-500/20 text-swiggy-orange flex items-center justify-center mx-auto text-2xl">
                 🍕
               </div>
@@ -513,8 +558,8 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
           )}
 
           {/* 3. The Shared Group Cart */}
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-charcoal-100 dark:border-slate-800 p-6 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-charcoal-100 dark:border-slate-800">
+          <div className="rounded-3xl glass-card p-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-charcoal-100 dark:border-white/10">
               <div>
                 <h2 className="text-xl font-extrabold text-charcoal-900 dark:text-white tracking-tight flex items-center gap-2">
                   <ShoppingBag className="w-5 h-5 text-swiggy-orange" />
@@ -814,7 +859,7 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
         {/* Right Column (4 cols): Members Panel, Quick Invite & Past Orders */}
         <div className="lg:col-span-4 space-y-6">
           {/* Members Panel */}
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-charcoal-100 dark:border-slate-800 p-6 shadow-sm space-y-4">
+          <div className="rounded-3xl glass-card p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base text-charcoal-900 dark:text-white flex items-center gap-2">
                 <Users className="w-4 h-4 text-swiggy-orange" />
@@ -836,7 +881,7 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
                 return (
                   <div
                     key={m.id}
-                    className="flex items-center justify-between p-2.5 rounded-2xl bg-[#FAFAF8] dark:bg-slate-800/60 border border-charcoal-100 dark:border-slate-800"
+                    className="flex items-center justify-between p-2.5 rounded-2xl bg-white/60 dark:bg-white/[0.04] border border-charcoal-100 dark:border-white/10"
                   >
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-full overflow-hidden relative border border-white dark:border-slate-700 shadow-xs">
@@ -901,7 +946,7 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
 
           {/* Past Circle Orders & One-Click Reorder */}
           {circleOrders.length > 0 && (
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-charcoal-100 dark:border-slate-800 p-6 space-y-4 shadow-sm">
+            <div className="rounded-3xl glass-card p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-extrabold text-sm text-charcoal-900 dark:text-white flex items-center gap-1.5">
                   <RotateCcw className="w-4 h-4 text-swiggy-orange" />
@@ -941,6 +986,7 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
           )}
         </div>
       </div>
+      )}
 
       {/* 4. Invite Modal */}
       <Modal
