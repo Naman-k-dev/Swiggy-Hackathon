@@ -244,7 +244,7 @@ export function Navbar() {
 
                     {userDropdownOpen && (
                       <div
-                        className="absolute right-0 mt-2 w-56 rounded-2xl bg-white/80 dark:bg-[#090a0f]/92 backdrop-blur-3xl backdrop-saturate-150 shadow-2xl border border-white/40 dark:border-white/10 p-2 z-50"
+                        className="absolute right-0 mt-2 w-56 rounded-2xl bg-white/80 dark:bg-[#12141c]/90 backdrop-blur-3xl backdrop-saturate-150 shadow-2xl border border-white/40 dark:border-white/10 p-2 z-50"
                         style={{
                           backdropFilter: 'blur(28px) saturate(180%)',
                           WebkitBackdropFilter: 'blur(28px) saturate(180%)',
@@ -353,7 +353,7 @@ export function Navbar() {
         {mobileMenuOpen && (
           <div
             id="mobile-menu"
-            className="pointer-events-auto md:hidden max-w-6xl mx-auto mt-2 rounded-3xl border border-white/40 dark:border-white/10 bg-white/80 dark:bg-[#090a0f]/92 backdrop-blur-3xl backdrop-saturate-150 px-4 pt-3 pb-5 space-y-3 shadow-2xl"
+            className="pointer-events-auto md:hidden max-w-6xl mx-auto mt-2 rounded-3xl border border-white/40 dark:border-white/10 bg-white/80 dark:bg-[#12141c]/90 backdrop-blur-3xl backdrop-saturate-150 px-4 pt-3 pb-5 space-y-3 shadow-2xl"
             style={{
               backdropFilter: 'blur(28px) saturate(180%)',
               WebkitBackdropFilter: 'blur(28px) saturate(180%)',

@@ -57,7 +57,7 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className={cn(
-              'relative z-10 w-full max-w-lg rounded-3xl bg-white/95 dark:bg-[#0b0d14]/92 backdrop-blur-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] border border-charcoal-100 dark:border-white/10 max-h-[90vh] overflow-y-auto text-charcoal-900 dark:text-zinc-100',
+              'relative z-10 w-full max-w-lg rounded-3xl bg-white/95 dark:bg-[#141720]/95 backdrop-blur-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] border border-charcoal-100 dark:border-white/10 max-h-[90vh] overflow-y-auto text-charcoal-900 dark:text-zinc-100',
               className
             )}
           >
