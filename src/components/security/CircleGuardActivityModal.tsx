@@ -90,10 +90,10 @@ export function CircleGuardActivityModal({ isOpen, onClose, userId }: { isOpen: 
 
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1">
-            <h3 className="font-bold text-neutral-900 flex items-center gap-2">
+            <h3 className="font-bold text-neutral-900 dark:text-white flex items-center gap-2">
               <History size={18} /> Recent Activity
             </h3>
-            <Button variant="ghost" size="sm" onClick={fetchEvents} className="h-8 text-xs gap-1 text-neutral-500">
+            <Button variant="ghost" size="sm" onClick={fetchEvents} className="h-8 text-xs gap-1 text-neutral-500 dark:text-zinc-400">
               <RefreshCcw size={12} className={loading ? 'animate-spin' : ''} /> Refresh
             </Button>
           </div>
@@ -101,39 +101,39 @@ export function CircleGuardActivityModal({ isOpen, onClose, userId }: { isOpen: 
           {loading ? (
             <div className="space-y-3">
               {[1, 2, 3, 4].map(i => (
-                <div key={i} className="h-16 bg-neutral-50 rounded-xl border border-neutral-100 animate-pulse" />
+                <div key={i} className="h-16 bg-neutral-50 dark:bg-white/[0.04] rounded-xl border border-neutral-100 dark:border-white/10 animate-pulse" />
               ))}
             </div>
           ) : (
             <div className="space-y-3">
               {events.map((event) => (
-                <div key={event.id} className="flex items-center gap-4 p-3 bg-white border border-neutral-100 rounded-xl hover:border-neutral-200 transition-colors">
+                <div key={event.id} className="flex items-center gap-4 p-3 bg-white dark:bg-white/[0.04] border border-neutral-100 dark:border-white/10 rounded-xl hover:border-neutral-200 dark:hover:border-white/20 transition-colors">
                   <div className={`p-2 rounded-lg ${
-                    event.severity === 'warning' ? 'bg-red-50' :
-                    event.severity === 'critical' ? 'bg-red-100' : 'bg-neutral-50'
+                    event.severity === 'warning' ? 'bg-red-50 dark:bg-red-500/15' :
+                    event.severity === 'critical' ? 'bg-red-100 dark:bg-red-500/20' : 'bg-neutral-50 dark:bg-white/[0.06]'
                   }`}>
                     {getEventIcon(event.action, event.severity)}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-neutral-900 truncate">{event.action}</p>
+                    <p className="text-sm font-bold text-neutral-900 dark:text-white truncate">{event.action}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <p className="text-[10px] text-neutral-500 uppercase font-medium">{event.resourceType}</p>
-                      <span className="w-1 h-1 bg-neutral-300 rounded-full" />
-                      <p className="text-[10px] text-neutral-400">{new Date(event.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                      <p className="text-[10px] text-neutral-500 dark:text-zinc-400 uppercase font-medium">{event.resourceType}</p>
+                      <span className="w-1 h-1 bg-neutral-300 dark:bg-zinc-600 rounded-full" />
+                      <p className="text-[10px] text-neutral-400 dark:text-zinc-500">{new Date(event.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
                     </div>
                   </div>
-                  <ChevronRight size={16} className="text-neutral-300" />
+                  <ChevronRight size={16} className="text-neutral-300 dark:text-zinc-600" />
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="p-4 bg-orange-50 rounded-xl border border-orange-100 space-y-2">
-          <p className="text-xs font-bold text-orange-900 flex items-center gap-1">
+        <div className="p-4 bg-orange-50 dark:bg-orange-500/10 rounded-xl border border-orange-100 dark:border-orange-500/20 space-y-2">
+          <p className="text-xs font-bold text-orange-900 dark:text-orange-300 flex items-center gap-1">
             <AlertCircle size={14} /> Safety Disclaimer
           </p>
-          <p className="text-[10px] text-orange-800 leading-relaxed">
+          <p className="text-[10px] text-orange-800 dark:text-orange-200/80 leading-relaxed">
             CircleGuard monitors for suspicious activity to keep our campus food community safe. We never log your clear-text passwords, private keys, or full payment details. Audit logs are retained for 30 days.
           </p>
         </div>

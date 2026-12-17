@@ -46,7 +46,7 @@ export function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 bg-charcoal-900/50 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60 backdrop-blur-md"
             onClick={onClose}
           />
 
@@ -57,14 +57,14 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className={cn(
-              'relative z-10 w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-charcoal-100 dark:border-slate-800 max-h-[90vh] overflow-y-auto text-charcoal-900 dark:text-slate-100',
+              'relative z-10 w-full max-w-lg rounded-3xl bg-white/95 dark:bg-[#0b0d14]/92 backdrop-blur-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] border border-charcoal-100 dark:border-white/10 max-h-[90vh] overflow-y-auto text-charcoal-900 dark:text-zinc-100',
               className
             )}
           >
             {/* Close Button */}
             <button
               onClick={onClose}
-              className="absolute right-5 top-5 rounded-full p-1.5 text-charcoal-400 dark:text-slate-400 hover:bg-charcoal-100 dark:hover:bg-slate-800 hover:text-charcoal-700 dark:hover:text-white transition"
+              className="absolute right-5 top-5 rounded-full p-1.5 text-charcoal-400 dark:text-zinc-400 hover:bg-charcoal-100 dark:hover:bg-white/10 hover:text-charcoal-700 dark:hover:text-white transition"
               aria-label="Close dialog"
             >
               <X className="h-5 w-5" />

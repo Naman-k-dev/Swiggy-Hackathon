@@ -84,29 +84,29 @@ export function BuddyMatchModal({ isOpen, onClose, userProfile }: { isOpen: bool
       <div className="space-y-6 pb-6">
         {!isOptedIn ? (
           <div className="flex flex-col items-center text-center py-8 px-4 space-y-6">
-            <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center text-orange-600">
+            <div className="w-20 h-20 bg-orange-100 dark:bg-orange-500/15 border border-orange-200/60 dark:border-orange-500/25 rounded-full flex items-center justify-center text-orange-600 dark:text-orange-400">
               <Users size={40} />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-neutral-900 mb-2">Find Your Food Squad</h2>
-              <p className="text-neutral-600 max-w-xs mx-auto">
+              <h2 className="text-2xl font-bold text-neutral-900 dark:text-white mb-2">Find Your Food Squad</h2>
+              <p className="text-neutral-600 dark:text-zinc-400 max-w-xs mx-auto">
                 Discover compatible campus circles and save on delivery fees. No more solo orders!
               </p>
             </div>
 
-            <div className="w-full bg-neutral-50 rounded-xl p-4 border border-neutral-100 space-y-4">
+            <div className="w-full bg-neutral-50 dark:bg-white/[0.04] rounded-2xl p-4 border border-neutral-100 dark:border-white/10 space-y-4">
               <div className="flex items-start gap-3 text-left">
                 <div className="mt-1 text-orange-500"><ShieldCheck size={18} /></div>
                 <div>
-                  <p className="text-sm font-semibold">Privacy First</p>
-                  <p className="text-xs text-neutral-500">Only discoverable circles you opt into see your basic meal preferences.</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Privacy First</p>
+                  <p className="text-xs text-neutral-500 dark:text-zinc-400">Only discoverable circles you opt into see your basic meal preferences.</p>
                 </div>
               </div>
               <div className="flex items-start gap-3 text-left">
                 <div className="mt-1 text-orange-500"><Sparkles size={18} /></div>
                 <div>
-                  <p className="text-sm font-semibold">Smart Matching</p>
-                  <p className="text-xs text-neutral-500">We match you based on meal times, budget, and cuisine interests.</p>
+                  <p className="text-sm font-semibold text-neutral-900 dark:text-white">Smart Matching</p>
+                  <p className="text-xs text-neutral-500 dark:text-zinc-400">We match you based on meal times, budget, and cuisine interests.</p>
                 </div>
               </div>
             </div>
@@ -114,19 +114,19 @@ export function BuddyMatchModal({ isOpen, onClose, userProfile }: { isOpen: bool
             <Button
               onClick={handleOptIn}
               disabled={loading}
-              className="w-full bg-[#FC8019] hover:bg-[#e67316] text-white py-6 rounded-xl font-bold text-lg shadow-lg"
+              className="w-full bg-[#FC8019] hover:bg-[#e67316] text-white py-6 rounded-2xl font-bold text-lg shadow-lg shadow-orange-500/20"
             >
               {loading ? 'Setting up...' : 'Opt-in & Find Circles'}
             </Button>
-            <p className="text-xs text-neutral-400">You can opt-out anytime from settings.</p>
+            <p className="text-xs text-neutral-400 dark:text-zinc-500">You can opt-out anytime from settings.</p>
           </div>
         ) : (
           <div className="space-y-6 px-1">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg flex items-center gap-2">
-                Compatible Squads <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">{recommendations.length}</Badge>
+              <h3 className="font-bold text-lg text-neutral-900 dark:text-white flex items-center gap-2">
+                Compatible Squads <Badge variant="outline" className="bg-orange-50 dark:bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-500/30">{recommendations.length}</Badge>
               </h3>
-              <Button variant="ghost" size="sm" className="text-neutral-500 text-xs gap-1">
+              <Button variant="ghost" size="sm" className="text-neutral-500 dark:text-zinc-400 text-xs gap-1">
                 <Filter size={14} /> Filters
               </Button>
             </div>
@@ -134,36 +134,36 @@ export function BuddyMatchModal({ isOpen, onClose, userProfile }: { isOpen: bool
             {loading ? (
               <div className="space-y-4 py-8 animate-pulse">
                 {[1, 2, 3].map(i => (
-                  <div key={i} className="h-32 bg-neutral-100 rounded-xl" />
+                  <div key={i} className="h-32 bg-neutral-100 dark:bg-white/[0.05] rounded-2xl" />
                 ))}
               </div>
             ) : recommendations.length > 0 ? (
               <div className="space-y-4">
                 {recommendations.map((rec) => (
-                  <Card key={rec.circleId} className="overflow-hidden border-neutral-200 shadow-sm hover:border-orange-200 transition-colors">
+                  <Card key={rec.circleId} className="overflow-hidden border-neutral-200 dark:border-white/10 bg-white dark:bg-white/[0.04] shadow-sm hover:border-orange-200 dark:hover:border-orange-500/40 transition-colors">
                     <div className="p-4 space-y-3">
                       <div className="flex justify-between items-start">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="font-bold text-neutral-900">{rec.circleName}</h4>
-                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-[10px]">
+                            <h4 className="font-bold text-neutral-900 dark:text-white">{rec.circleName}</h4>
+                            <Badge variant="outline" className="bg-green-50 dark:bg-emerald-500/15 text-green-700 dark:text-emerald-300 border-green-200 dark:border-emerald-500/30 text-[10px]">
                               {rec.score}% Match
                             </Badge>
                           </div>
-                          <p className="text-xs text-neutral-500 mt-1">{rec.explanation}</p>
+                          <p className="text-xs text-neutral-500 dark:text-zinc-400 mt-1">{rec.explanation}</p>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-neutral-100">
-                        <span className="text-xs text-neutral-400 flex items-center gap-1">
+                      <div className="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-white/10">
+                        <span className="text-xs text-neutral-400 dark:text-zinc-400 flex items-center gap-1">
                           <CheckCircle2 size={14} className="text-green-500" /> Verified Campus Circle
                         </span>
                         {requestStatus[rec.circleId] === 'sent' ? (
-                          <Button size="sm" disabled className="bg-green-100 text-green-800 text-xs font-bold h-8">
+                          <Button size="sm" disabled className="bg-green-100 dark:bg-emerald-500/20 text-green-800 dark:text-emerald-300 text-xs font-bold h-8">
                             Request Sent
                           </Button>
                         ) : requestStatus[rec.circleId] === 'pending' ? (
-                          <Button size="sm" disabled className="bg-neutral-100 text-neutral-600 text-xs font-bold h-8">
+                          <Button size="sm" disabled className="bg-neutral-100 dark:bg-white/10 text-neutral-600 dark:text-zinc-300 text-xs font-bold h-8">
                             Sending...
                           </Button>
                         ) : (
@@ -182,9 +182,9 @@ export function BuddyMatchModal({ isOpen, onClose, userProfile }: { isOpen: bool
               </div>
             ) : (
               <div className="text-center py-12 space-y-3">
-                <Info className="w-10 h-10 text-neutral-300 mx-auto" />
-                <p className="text-sm font-medium text-neutral-600">No matching open circles found right now.</p>
-                <p className="text-xs text-neutral-400">Try adjusting your preferences or create a new circle!</p>
+                <Info className="w-10 h-10 text-neutral-300 dark:text-zinc-600 mx-auto" />
+                <p className="text-sm font-medium text-neutral-600 dark:text-zinc-300">No matching open circles found right now.</p>
+                <p className="text-xs text-neutral-400 dark:text-zinc-500">Try adjusting your preferences or create a new circle!</p>
               </div>
             )}
           </div>

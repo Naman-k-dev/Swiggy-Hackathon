@@ -125,8 +125,8 @@ export function Navbar() {
         <div
           className={`pointer-events-auto max-w-6xl mx-auto rounded-full px-3 sm:px-5 backdrop-blur-3xl backdrop-saturate-150 ring-1 transition-all duration-300 ${
             isHeroGlass
-              ? 'bg-gradient-to-b from-white/35 via-white/20 to-white/15 dark:from-white/20 dark:via-white/12 dark:to-white/10 border border-white/50 ring-white/30 shadow-[0_8px_32px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.65)]'
-              : 'bg-gradient-to-b from-white/80 via-white/65 to-white/55 dark:from-white/[0.08] dark:via-white/[0.04] dark:to-white/[0.02] border border-white/50 dark:border-white/[0.12] ring-black/5 dark:ring-white/[0.06] shadow-[0_10px_36px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.4)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.12)]'
+              ? 'bg-gradient-to-b from-white/35 via-white/20 to-white/15 dark:from-black/45 dark:via-black/35 dark:to-black/30 border border-white/50 dark:border-white/20 ring-white/30 shadow-[0_8px_32px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.65)]'
+              : 'bg-gradient-to-b from-white/80 via-white/65 to-white/55 dark:from-zinc-950/90 dark:via-[#08090e]/88 dark:to-black/85 border border-white/50 dark:border-white/[0.1] ring-black/5 dark:ring-white/[0.04] shadow-[0_10px_36px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.4)] dark:shadow-[0_14px_44px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]'
           }`}
           style={{
             backdropFilter: 'blur(28px) saturate(180%)',
@@ -244,7 +244,7 @@ export function Navbar() {
 
                     {userDropdownOpen && (
                       <div
-                        className="absolute right-0 mt-2 w-56 rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-3xl backdrop-saturate-150 shadow-2xl border border-white/40 dark:border-white/15 p-2 z-50"
+                        className="absolute right-0 mt-2 w-56 rounded-2xl bg-white/80 dark:bg-[#090a0f]/92 backdrop-blur-3xl backdrop-saturate-150 shadow-2xl border border-white/40 dark:border-white/10 p-2 z-50"
                         style={{
                           backdropFilter: 'blur(28px) saturate(180%)',
                           WebkitBackdropFilter: 'blur(28px) saturate(180%)',
@@ -353,7 +353,7 @@ export function Navbar() {
         {mobileMenuOpen && (
           <div
             id="mobile-menu"
-            className="pointer-events-auto md:hidden max-w-6xl mx-auto mt-2 rounded-3xl border border-white/40 dark:border-white/15 bg-white/75 dark:bg-slate-900/75 backdrop-blur-3xl backdrop-saturate-150 px-4 pt-3 pb-5 space-y-3 shadow-2xl"
+            className="pointer-events-auto md:hidden max-w-6xl mx-auto mt-2 rounded-3xl border border-white/40 dark:border-white/10 bg-white/80 dark:bg-[#090a0f]/92 backdrop-blur-3xl backdrop-saturate-150 px-4 pt-3 pb-5 space-y-3 shadow-2xl"
             style={{
               backdropFilter: 'blur(28px) saturate(180%)',
               WebkitBackdropFilter: 'blur(28px) saturate(180%)',

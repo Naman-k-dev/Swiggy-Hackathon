@@ -31,26 +31,26 @@ export function PrivacySettingsModal({ isOpen, onClose, userProfile }: { isOpen:
     <Modal isOpen={isOpen} onClose={onClose} title="Privacy & Security Settings">
       <div className="space-y-6 pb-6">
         {userProfile && (
-          <p className="text-xs text-neutral-500">
-            Privacy settings for <span className="font-semibold text-neutral-900">{userProfile.full_name}</span> at {userProfile.college}
+          <p className="text-xs text-neutral-500 dark:text-zinc-400">
+            Privacy settings for <span className="font-semibold text-neutral-900 dark:text-white">{userProfile.full_name}</span> at {userProfile.college}
           </p>
         )}
-        <div className="bg-neutral-50 p-4 rounded-2xl border border-neutral-200 space-y-2">
-          <h4 className="font-bold text-neutral-900 text-sm flex items-center gap-2">
-            <ShieldCheck size={18} className="text-orange-600" /> Campus BuddyMatch Privacy
+        <div className="bg-neutral-50 dark:bg-white/[0.04] p-4 rounded-2xl border border-neutral-200 dark:border-white/10 space-y-2">
+          <h4 className="font-bold text-neutral-900 dark:text-white text-sm flex items-center gap-2">
+            <ShieldCheck size={18} className="text-orange-600 dark:text-orange-400" /> Campus BuddyMatch Privacy
           </h4>
-          <p className="text-xs text-neutral-600 leading-relaxed">
+          <p className="text-xs text-neutral-600 dark:text-zinc-400 leading-relaxed">
             Manage how your campus circles and peers view your ordering profile, meal windows, and budget preferences.
           </p>
         </div>
 
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 bg-white border border-neutral-200 rounded-xl">
+          <div className="flex items-center justify-between p-4 bg-white dark:bg-white/[0.04] border border-neutral-200 dark:border-white/10 rounded-xl">
             <div className="space-y-0.5">
-              <label className="text-sm font-bold text-neutral-900 flex items-center gap-2">
-                <Users size={16} className="text-neutral-500" /> Discoverable in BuddyMatch
+              <label className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                <Users size={16} className="text-neutral-500 dark:text-zinc-400" /> Discoverable in BuddyMatch
               </label>
-              <p className="text-xs text-neutral-500">Allow compatible campus circles to invite you or view match scores.</p>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400">Allow compatible campus circles to invite you or view match scores.</p>
             </div>
             <input
               type="checkbox"
@@ -60,12 +60,12 @@ export function PrivacySettingsModal({ isOpen, onClose, userProfile }: { isOpen:
             />
           </div>
 
-          <div className="flex items-center justify-between p-4 bg-white border border-neutral-200 rounded-xl">
+          <div className="flex items-center justify-between p-4 bg-white dark:bg-white/[0.04] border border-neutral-200 dark:border-white/10 rounded-xl">
             <div className="space-y-0.5">
-              <label className="text-sm font-bold text-neutral-900 flex items-center gap-2">
-                <Bell size={16} className="text-neutral-500" /> Circle Join Notifications
+              <label className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                <Bell size={16} className="text-neutral-500 dark:text-zinc-400" /> Circle Join Notifications
               </label>
-              <p className="text-xs text-neutral-500">Receive alerts when someone requests to join your circles.</p>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400">Receive alerts when someone requests to join your circles.</p>
             </div>
             <input
               type="checkbox"
@@ -75,12 +75,12 @@ export function PrivacySettingsModal({ isOpen, onClose, userProfile }: { isOpen:
             />
           </div>
 
-          <div className="flex items-center justify-between p-4 bg-white border border-neutral-200 rounded-xl">
+          <div className="flex items-center justify-between p-4 bg-white dark:bg-white/[0.04] border border-neutral-200 dark:border-white/10 rounded-xl">
             <div className="space-y-0.5">
-              <label className="text-sm font-bold text-neutral-900 flex items-center gap-2">
-                <Lock size={16} className="text-neutral-500" /> Share Budget Range with Squad
+              <label className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                <Lock size={16} className="text-neutral-500 dark:text-zinc-400" /> Share Budget Range with Squad
               </label>
-              <p className="text-xs text-neutral-500">Let circle members see your budget range for smart recommendations.</p>
+              <p className="text-xs text-neutral-500 dark:text-zinc-400">Let circle members see your budget range for smart recommendations.</p>
             </div>
             <input
               type="checkbox"
@@ -91,11 +91,11 @@ export function PrivacySettingsModal({ isOpen, onClose, userProfile }: { isOpen:
           </div>
         </div>
 
-        <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-3">
-          <AlertTriangle size={18} className="text-amber-600 mt-0.5 shrink-0" />
+        <div className="p-4 bg-amber-50 dark:bg-amber-500/10 rounded-xl border border-amber-200 dark:border-amber-500/20 flex items-start gap-3">
+          <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
           <div className="space-y-1">
-            <p className="text-xs font-bold text-amber-900">CircleGuard Security Level</p>
-            <p className="text-[11px] text-amber-800">
+            <p className="text-xs font-bold text-amber-900 dark:text-amber-300">CircleGuard Security Level</p>
+            <p className="text-[11px] text-amber-800 dark:text-amber-200/80">
               RLS (Row Level Security) is strictly enforced on all database tables. Only authorized circle members and admins can access order data.
             </p>
           </div>
