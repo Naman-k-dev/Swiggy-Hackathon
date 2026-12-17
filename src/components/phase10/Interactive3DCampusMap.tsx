@@ -1,17 +1,24 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { MapPin, RotateCcw, ZoomIn, ZoomOut, Navigation, List, Maximize2 } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { MapPin, RotateCcw, ZoomIn, ZoomOut, Navigation, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CampusMapLocation } from '@/types/phase10';
+import { useApp } from '@/lib/store/demo-context';
+import {
+  buildCampusGeometry,
+  projectPoint,
+  renderCampusSoftware3D,
+  type CameraState,
+} from '@/lib/phase10/campus-map-3d';
 
-const DEFAULT_LOCATIONS: CampusMapLocation[] = [
-  { id: 'loc-main-gate', name: 'Main Gate Pickup Hub', category: 'food_pickup', coordinates: { x: 0, y: 0, z: 120 }, active_orders_count: 3, pickup_point_description: 'Primary Swiggy delivery gate. Share Pickup Pass QR.', building_code: 'GATE-01' },
-  { id: 'loc-hostel-a', name: 'Hostel Block A', category: 'hostel', coordinates: { x: -140, y: 20, z: -80 }, active_orders_count: 1, pickup_point_description: 'Hostel A common room collection desk.', building_code: 'HST-A' },
-  { id: 'loc-hostel-b', name: 'Hostel Block B', category: 'hostel', coordinates: { x: 150, y: 20, z: -60 }, active_orders_count: 2, pickup_point_description: 'Hostel B reception pickup counter.', building_code: 'HST-B' },
-  { id: 'loc-academic', name: 'Academic Block Central', category: 'academic', coordinates: { x: 0, y: 60, z: -180 }, active_orders_count: 0, pickup_point_description: 'Main academic building. Food collection only during breaks.', building_code: 'ACAD-01' },
-  { id: 'loc-central-court', name: 'Central Courtyard', category: 'food_pickup', coordinates: { x: 0, y: 0, z: -40 }, active_orders_count: 4, pickup_point_description: 'Open courtyard seating. Event catering pickup zone.', building_code: 'COURT' },
+const BASE_LOCATIONS: Omit<CampusMapLocation, 'active_orders_count'>[] = [
+  { id: 'loc-main-gate', name: 'Main Gate Pickup Hub', category: 'food_pickup', coordinates: { x: 0, y: 44, z: 125 }, pickup_point_description: 'Primary Swiggy delivery gate. Share Pickup Pass QR.', building_code: 'GATE-01' },
+  { id: 'loc-hostel-a', name: 'Hostel Block A', category: 'hostel', coordinates: { x: -145, y: 52, z: -60 }, pickup_point_description: 'Hostel A common room collection desk.', building_code: 'HST-A' },
+  { id: 'loc-hostel-b', name: 'Hostel Block B', category: 'hostel', coordinates: { x: 145, y: 52, z: -60 }, pickup_point_description: 'Hostel B reception pickup counter.', building_code: 'HST-B' },
+  { id: 'loc-academic', name: 'Academic Block Central', category: 'academic', coordinates: { x: 0, y: 84, z: -155 }, pickup_point_description: 'Main academic building. Food collection only during breaks.', building_code: 'ACAD-01' },
+  { id: 'loc-central-court', name: 'Central Courtyard', category: 'food_pickup', coordinates: { x: 0, y: 10, z: -40 }, pickup_point_description: 'Open courtyard seating. Event catering pickup zone.', building_code: 'COURT' },
 ];
 
 interface Interactive3DCampusMapProps {
@@ -19,45 +26,123 @@ interface Interactive3DCampusMapProps {
   onSelectLocation?: (loc: CampusMapLocation) => void;
 }
 
-export function Interactive3DCampusMap({ locations = DEFAULT_LOCATIONS, onSelectLocation }: Interactive3DCampusMapProps) {
-  const [webglFailed] = useState(false);
-  const [rotation, setRotation] = useState({ x: -0.4, y: 0.6 });
-  const [zoomLevel, setZoomLevel] = useState(1);
+const DEFAULT_CAMERA: CameraState = { yaw: 0.55, pitch: 0.52, zoom: 0.92, panX: 0, panY: 0 };
+
+export function Interactive3DCampusMap({ locations, onSelectLocation }: Interactive3DCampusMapProps) {
+  const { getUserCircles, getSession } = useApp();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [renderMode, setRenderMode] = useState<'3d_canvas' | 'fallback_list'>('3d_canvas');
+  const [cam, setCam] = useState<CameraState>(DEFAULT_CAMERA);
   const [selectedId, setSelectedId] = useState<string>('loc-main-gate');
-  const [isDragging, setIsDragging] = useState(false);
+  const [dragMode, setDragMode] = useState<'none' | 'orbit' | 'pan'>('none');
   const [lastPos, setLastPos] = useState({ x: 0, y: 0 });
-  const [prefersReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [prefersReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 
-  const selectedLoc = useMemo(() => locations.find((l) => l.id === selectedId) || locations[0], [locations, selectedId]);
+  // Compute real active session counts per pickup location (zero fictional counts)
+  const resolvedLocations: CampusMapLocation[] = useMemo(() => {
+    if (locations) return locations;
+    const activeSessions = getUserCircles()
+      .map((c) => getSession(c.id))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s && (s.status === 'open' || s.status === 'locked')));
+    return BASE_LOCATIONS.map((loc) => {
+      const count = activeSessions.filter((s) =>
+        (s.delivery_location || '').toLowerCase().includes(loc.name.split(' ')[0].toLowerCase())
+      ).length;
+      return { ...loc, active_orders_count: count };
+    });
+  }, [locations, getUserCircles, getSession]);
 
-  // Software 3D projection (no external WebGL dependency required) — actual 3D geometry via canvas.
-  // Fallback list is always available. Hardware WebGL is NOT claimed.
-  const project = (loc: CampusMapLocation) => {
-    const { x, y, z } = loc.coordinates;
-    const cosX = Math.cos(rotation.x), sinX = Math.sin(rotation.x);
-    const cosY = Math.cos(rotation.y), sinY = Math.sin(rotation.y);
-    const y1 = y * cosX - z * sinX;
-    const z1 = y * sinX + z * cosX;
-    const x2 = x * cosY + z1 * sinY;
-    const z2 = -x * sinY + z1 * cosY;
-    const scale = (320 * zoomLevel) / (320 + Math.max(0, z2 + 200));
-    return { sx: 200 + x2 * scale * 0.6, sy: 140 + y1 * scale * 0.6, depth: z2, scale };
-  };
+  const selectedLoc = useMemo(
+    () => resolvedLocations.find((l) => l.id === selectedId) || resolvedLocations[0],
+    [resolvedLocations, selectedId]
+  );
 
-  const handlePointerDown = (e: React.PointerEvent) => { setIsDragging(true); setLastPos({ x: e.clientX, y: e.clientY }); };
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || prefersReducedMotion) return;
-    const dx = e.clientX - lastPos.x, dy = e.clientY - lastPos.y;
-    setRotation((r) => ({ x: Math.max(-1.2, Math.min(0.2, r.x + dy * 0.005)), y: r.y + dx * 0.005 }));
+  const geometry = useMemo(() => buildCampusGeometry(), []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || renderMode !== '3d_canvas') return;
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      setRenderMode('fallback_list');
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      setRenderMode('fallback_list');
+      return () => canvas.removeEventListener('webglcontextlost', handleContextLost);
+    }
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(320, Math.round(rect.width || 640));
+    const height = Math.max(240, Math.round(rect.height || 300));
+    if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+    }
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    renderCampusSoftware3D(ctx, width, height, geometry, cam, selectedId);
+    ctx.restore();
+
+    return () => {
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+    };
+  }, [geometry, cam, selectedId, renderMode]);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    setDragMode(e.shiftKey || e.button === 2 ? 'pan' : 'orbit');
     setLastPos({ x: e.clientX, y: e.clientY });
   };
 
-  const handleSelect = (loc: CampusMapLocation) => {
-    setSelectedId(loc.id);
-    onSelectLocation?.(loc);
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (dragMode === 'none' || prefersReducedMotion) return;
+    const dx = e.clientX - lastPos.x;
+    const dy = e.clientY - lastPos.y;
+    setLastPos({ x: e.clientX, y: e.clientY });
+    if (dragMode === 'pan') {
+      setCam((c) => ({
+        ...c,
+        panX: Math.max(-160, Math.min(160, c.panX + dx)),
+        panY: Math.max(-120, Math.min(120, c.panY + dy)),
+      }));
+    } else {
+      setCam((c) => ({
+        ...c,
+        yaw: c.yaw + dx * 0.008,
+        pitch: Math.max(0.18, Math.min(1.25, c.pitch + dy * 0.006)),
+      }));
+    }
   };
 
-  const resetCamera = () => { setRotation({ x: -0.4, y: 0.6 }); setZoomLevel(1); };
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setCam((c) => ({ ...c, yaw: c.yaw - 0.12 })); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); setCam((c) => ({ ...c, yaw: c.yaw + 0.12 })); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setCam((c) => ({ ...c, pitch: Math.min(1.25, c.pitch + 0.08) })); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setCam((c) => ({ ...c, pitch: Math.max(0.18, c.pitch - 0.08) })); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); setCam((c) => ({ ...c, zoom: Math.min(2, c.zoom + 0.15) })); }
+    else if (e.key === '-') { e.preventDefault(); setCam((c) => ({ ...c, zoom: Math.max(0.5, c.zoom - 0.15) })); }
+    else if (e.key === '0') { e.preventDefault(); setCam(DEFAULT_CAMERA); }
+  };
+
+  const handleSelect = useCallback((loc: CampusMapLocation) => {
+    setSelectedId(loc.id);
+    onSelectLocation?.(loc);
+  }, [onSelectLocation]);
+
+  const resetCamera = () => setCam(DEFAULT_CAMERA);
+
+  const markerPositions = useMemo(() => {
+    return resolvedLocations.map((loc) => ({
+      loc,
+      pt: projectPoint(loc.coordinates, cam, 640, 300),
+    }));
+  }, [resolvedLocations, cam]);
 
   return (
     <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm space-y-3" aria-label="Interactive 3D Campus Map — illustrative model">
@@ -68,92 +153,116 @@ export function Interactive3DCampusMap({ locations = DEFAULT_LOCATIONS, onSelect
           </div>
           <div>
             <h3 className="font-bold text-sm text-charcoal-900 dark:text-white">3D Campus Map — Pickup Points</h3>
-            <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">ILLUSTRATIVE MODEL — PW Institute of Innovation Noida (not a surveyed map)</p>
+            <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
+              Illustrative campus model — not a surveyed campus map (PW Institute of Innovation Noida).
+            </p>
           </div>
         </div>
         <div className="flex gap-1">
-          <Button size="sm" variant="outline" onClick={() => setZoomLevel((z) => Math.min(2, z + 0.2))} className="h-7 w-7 p-0 rounded-lg"><ZoomIn className="w-3.5 h-3.5" /></Button>
-          <Button size="sm" variant="outline" onClick={() => setZoomLevel((z) => Math.max(0.5, z - 0.2))} className="h-7 w-7 p-0 rounded-lg"><ZoomOut className="w-3.5 h-3.5" /></Button>
+          <Button size="sm" variant="outline" onClick={() => setCam((c) => ({ ...c, zoom: Math.min(2, c.zoom + 0.15) }))} className="h-7 w-7 p-0 rounded-lg" aria-label="Zoom in"><ZoomIn className="w-3.5 h-3.5" /></Button>
+          <Button size="sm" variant="outline" onClick={() => setCam((c) => ({ ...c, zoom: Math.max(0.5, c.zoom - 0.15) }))} className="h-7 w-7 p-0 rounded-lg" aria-label="Zoom out"><ZoomOut className="w-3.5 h-3.5" /></Button>
           <Button size="sm" variant="outline" onClick={resetCamera} className="h-7 px-2 rounded-lg text-[10px] gap-1"><RotateCcw className="w-3 h-3" /> Reset</Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setRenderMode((m) => (m === '3d_canvas' ? 'fallback_list' : '3d_canvas'))}
+            className="h-7 px-2 rounded-lg text-[10px]"
+          >
+            {renderMode === '3d_canvas' ? 'List view' : '3D view'}
+          </Button>
         </div>
       </div>
 
-      {!webglFailed ? (
+      {renderMode === '3d_canvas' ? (
         <div
-          className="relative w-full h-[280px] rounded-xl overflow-hidden bg-gradient-to-b from-slate-900 to-slate-800 dark:from-[#0b0f19] dark:to-slate-900 border border-slate-200 dark:border-slate-700 touch-none select-none cursor-grab active:cursor-grabbing"
+          className="relative w-full h-[300px] rounded-xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-700 touch-none select-none cursor-grab active:cursor-grabbing"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={() => setIsDragging(false)}
-          onPointerLeave={() => setIsDragging(false)}
+          onPointerUp={() => setDragMode('none')}
+          onPointerLeave={() => setDragMode('none')}
+          onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={handleKeyDown}
           role="application"
-          aria-label="Drag to rotate illustrative 3D campus model. Use location list below for keyboard access."
+          aria-label="Interactive 3D campus model. Drag to orbit, Shift+drag to pan, arrow keys to rotate, +/- to zoom, 0 to reset."
           tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowLeft') setRotation((r) => ({ ...r, y: r.y - 0.15 }));
-            if (e.key === 'ArrowRight') setRotation((r) => ({ ...r, y: r.y + 0.15 }));
-            if (e.key === 'ArrowUp') setZoomLevel((z) => Math.min(2, z + 0.1));
-            if (e.key === 'ArrowDown') setZoomLevel((z) => Math.max(0.5, z - 0.1));
-          }}
         >
-          {/* Ground grid - 3D baseline */}
-          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice">
-            {[-160, -80, 0, 80, 160].map((off) => {
-              const p1 = project({ id: 'tmp', name: '', category: 'academic', coordinates: { x: off, y: 0, z: -200 }, active_orders_count: 0, pickup_point_description: '', building_code: '' });
-              const p2 = project({ id: 'tmp', name: '', category: 'academic', coordinates: { x: off, y: 0, z: 200 }, active_orders_count: 0, pickup_point_description: '', building_code: '' });
-              return <line key={`v${off}`} x1={p1.sx} y1={p1.sy} x2={p2.sx} y2={p2.sy} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />;
-            })}
-            {/* Buildings as extruded boxes (height by category) */}
-            {locations.map((loc) => {
-              const p = project(loc);
-              const h = loc.category === 'academic' ? 52 : loc.category === 'hostel' ? 36 : loc.category === 'gate' ? 18 : 26;
-              const w = 26 * p.scale, d = 4;
-              const isSel = loc.id === selectedId;
-              return (
-                <g key={loc.id} transform={`translate(${p.sx},${p.sy})`} onClick={() => handleSelect(loc)} style={{ cursor: 'pointer' }}>
-                  <polygon points={`0,${-h} ${w / 2},${-h - d} ${w},${-h} ${w / 2},${-h + d}`} fill={isSel ? '#FC8019' : '#475569'} opacity="0.95" />
-                  <rect x={-w / 2} y={-h} width={w} height={h} rx={3} fill={isSel ? '#E86F0A' : loc.category === 'food_pickup' ? '#16834A' : '#334155'} stroke={isSel ? '#fff' : 'rgba(255,255,255,0.2)'} strokeWidth={isSel ? 2 : 1} />
-                  <circle cx={0} cy={-h - 12} r={isSel ? 7 : 5} fill={isSel ? '#FC8019' : '#fff'} stroke="#171717" strokeWidth="1" />
-                  <text x={0} y={-h - 9} textAnchor="middle" fontSize="8" fontWeight="bold" fill={isSel ? '#fff' : '#171717'}>{loc.active_orders_count}</text>
-                </g>
-              );
-            })}
-          </svg>
-          <div className="absolute bottom-2 left-2 bg-black/60 text-white text-[10px] px-2 py-1 rounded-lg backdrop-blur-sm">
-            Drag to rotate • Scroll/arrows to zoom • Click a building
+          <canvas ref={canvasRef} className="w-full h-full block" />
+          {/* Interactive pickup marker overlays projected from 3D coordinates */}
+          {markerPositions.map(({ loc, pt }) => {
+            const isSelected = loc.id === selectedId;
+            const leftPct = Math.max(6, Math.min(94, (pt.sx / 640) * 100));
+            const topPct = Math.max(10, Math.min(90, (pt.sy / 300) * 100));
+            return (
+              <button
+                key={loc.id}
+                type="button"
+                onClick={(e) => { e.stopPropagation(); handleSelect(loc); }}
+                style={{ left: `${leftPct}%`, top: `${topPct}%`, transform: 'translate(-50%, -100%)' }}
+                className={`absolute px-2 py-1 rounded-full text-[10px] font-bold shadow-md transition-transform ${
+                  isSelected
+                    ? 'bg-swiggy-orange text-white scale-110 ring-2 ring-white z-20'
+                    : 'bg-slate-900/90 text-slate-100 border border-slate-600 hover:bg-swiggy-orange z-10'
+                }`}
+              >
+                {loc.building_code}
+                {loc.active_orders_count > 0 ? ` (${loc.active_orders_count})` : ''}
+              </button>
+            );
+          })}
+          <div className="absolute bottom-2 left-2 px-2 py-1 rounded bg-black/50 text-[9px] text-white/80 pointer-events-none">
+            3D Extruded Mesh Renderer • Drag orbit • Shift+drag pan • Arrow keys
           </div>
-          <Badge size="sm" className="absolute top-2 right-2 bg-black/50 text-white border-none text-[9px]"><Maximize2 className="w-3 h-3 mr-1" /> Software 3D Renderer</Badge>
         </div>
       ) : (
-        <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300">
-          3D rendering unavailable on this device. Use the accessible location list below — all pickup actions remain available.
+        <div className="p-3 bg-charcoal-50 dark:bg-slate-800 rounded-xl text-xs text-charcoal-600 dark:text-slate-300">
+          Lightweight accessible list mode active. Select any campus pickup point below.
         </div>
       )}
 
       {selectedLoc && (
-        <div className="flex items-start gap-2 bg-orange-50/70 dark:bg-slate-800/70 p-3 rounded-xl border border-orange-200/50 dark:border-slate-700">
-          <MapPin className="w-4 h-4 text-swiggy-orange mt-0.5 flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="font-bold text-sm text-charcoal-900 dark:text-white">{selectedLoc.name} <span className="text-[10px] text-charcoal-400 font-mono">({selectedLoc.building_code})</span></p>
-            <p className="text-xs text-charcoal-600 dark:text-slate-300">{selectedLoc.pickup_point_description}</p>
-            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">{selectedLoc.active_orders_count} active collection(s) here</p>
+        <div className="bg-orange-50/60 dark:bg-slate-800/80 border border-orange-200/50 dark:border-slate-700 p-3 rounded-xl flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-swiggy-orange" />
+              <span className="font-bold text-sm text-charcoal-900 dark:text-white">{selectedLoc.name}</span>
+              <Badge variant="outline" size="sm" className="text-[9px]">{selectedLoc.building_code}</Badge>
+            </div>
+            <p className="text-xs text-charcoal-600 dark:text-slate-300 mt-1">{selectedLoc.pickup_point_description}</p>
           </div>
+          {selectedLoc.active_orders_count > 0 ? (
+            <Badge variant="success" size="sm" className="text-[10px] whitespace-nowrap">
+              {selectedLoc.active_orders_count} active session(s)
+            </Badge>
+          ) : (
+            <Badge variant="outline" size="sm" className="text-[10px] whitespace-nowrap">
+              Pickup point
+            </Badge>
+          )}
         </div>
       )}
 
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wide text-charcoal-500 dark:text-slate-400 mb-1.5 flex items-center gap-1"><List className="w-3 h-3" /> Accessible Location List</p>
-        <ul className="space-y-1" role="listbox" aria-label="Pickup locations">
-          {locations.map((loc) => (
-            <li key={loc.id}>
-              <button onClick={() => handleSelect(loc)} className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-colors ${loc.id === selectedId ? 'bg-swiggy-orange text-white font-bold' : 'bg-charcoal-50/70 dark:bg-slate-800 text-charcoal-700 dark:text-slate-200 hover:bg-orange-50 dark:hover:bg-slate-700'}`} aria-selected={loc.id === selectedId} role="option">
-                <span>{loc.name}</span>
-                <span className="text-[10px] opacity-80">{loc.category} • {loc.active_orders_count} orders</span>
-              </button>
-            </li>
+      <div className="pt-1">
+        <p className="text-[10px] font-bold text-charcoal-500 dark:text-slate-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+          <List className="w-3 h-3" /> Accessible Campus Locations List
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          {resolvedLocations.map((loc) => (
+            <button
+              key={loc.id}
+              type="button"
+              onClick={() => handleSelect(loc)}
+              className={`text-left px-2.5 py-2 rounded-lg text-xs transition-colors flex items-center justify-between ${
+                selectedId === loc.id
+                  ? 'bg-orange-50 dark:bg-orange-950/30 text-swiggy-orange border border-swiggy-orange/40 font-bold'
+                  : 'bg-charcoal-50/70 dark:bg-slate-800 text-charcoal-700 dark:text-slate-200 hover:bg-charcoal-100 dark:hover:bg-slate-700'
+              }`}
+            >
+              <span>{loc.name}</span>
+              <span className="text-[10px] opacity-70">{loc.building_code}</span>
+            </button>
           ))}
-        </ul>
+        </div>
       </div>
-      <p className="text-[9px] text-charcoal-400 dark:text-slate-500">Illustrative geometry only. Organizers must configure verified pickup locations before operational use. No student location tracking is shown.</p>
     </div>
   );
 }

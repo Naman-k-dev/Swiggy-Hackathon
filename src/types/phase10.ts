@@ -27,6 +27,8 @@ export interface FoodExpense {
   amount_paise: number;
   date: string;
   is_verified_order: boolean;
+  is_refunded?: boolean;
+  idempotency_key?: string;
   notes?: string;
   created_at: string;
 }
@@ -49,6 +51,7 @@ export interface WeeklyMealPlanItem {
   dish_name?: string;
   estimated_price_paise: number;
   is_veg: boolean;
+  price_source?: 'verified_catalog' | 'demo_catalog' | 'estimated';
   notes?: string;
 }
 

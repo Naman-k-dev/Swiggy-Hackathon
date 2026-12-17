@@ -12,6 +12,17 @@ import {
   CircleVote,
   OrderRescueIssue,
 } from '@/types';
+import type {
+  CampusPoolProposal,
+  FoodBudgetConfig,
+  FoodExpense,
+  WeeklyMealPlan,
+  RewardAchievement,
+  TimetableAvailability,
+  NutritionPreferences,
+  CampusEventCatering,
+} from '@/types/phase10';
+import { REWARD_DEFINITIONS } from '@/lib/phase10/rewards-engine';
 
 export type SupabaseSchemaStatus = 'checking' | 'ready' | 'migrations_missing' | 'disabled';
 
@@ -512,5 +523,429 @@ export async function upsertCloudRescueIssue(
     });
   } catch {
     // non-fatal fallback
+  }
+}
+
+// ============================================================================
+// PHASE 10 ECOSYSTEM CLOUD PERSISTENCE (Supabase RLS-enforced)
+// ============================================================================
+
+export async function fetchCloudWallet(userId: string): Promise<{
+  config: FoodBudgetConfig | null;
+  expenses: FoodExpense[];
+}> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(userId)) {
+    return { config: null, expenses: [] };
+  }
+  try {
+    const [budgetRes, expRes] = await Promise.all([
+      supabase.from('food_budgets').select('*').eq('user_id', userId).maybeSingle(),
+      supabase.from('food_expenses').select('*').eq('user_id', userId).order('expense_date', { ascending: false }).limit(200),
+    ]);
+    const config: FoodBudgetConfig | null = budgetRes.data
+      ? {
+          user_id: budgetRes.data.user_id,
+          weekly_budget_paise: budgetRes.data.weekly_budget_paise ?? 0,
+          monthly_budget_paise: budgetRes.data.monthly_budget_paise ?? 0,
+          category_limits_paise: budgetRes.data.category_limits_paise || {},
+          warning_threshold_pct: budgetRes.data.warning_threshold_pct ?? 80,
+          updated_at: budgetRes.data.updated_at || new Date().toISOString(),
+        }
+      : null;
+    const expenses: FoodExpense[] = (expRes.data || []).map((row) => ({
+      id: row.id,
+      user_id: row.user_id,
+      title: row.title,
+      category: row.category as FoodExpense['category'],
+      amount_paise: row.amount_paise,
+      date: row.expense_date,
+      is_verified_order: Boolean(row.is_verified_order),
+      is_refunded: Boolean(row.is_refunded),
+      idempotency_key: row.idempotency_key || undefined,
+      created_at: row.created_at,
+    }));
+    return { config, expenses };
+  } catch {
+    return { config: null, expenses: [] };
+  }
+}
+
+export async function upsertCloudFoodBudget(config: FoodBudgetConfig): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(config.user_id)) return false;
+  try {
+    const { error } = await supabase.from('food_budgets').upsert({
+      user_id: config.user_id,
+      weekly_budget_paise: Math.max(0, Math.round(config.weekly_budget_paise)),
+      monthly_budget_paise: Math.max(0, Math.round(config.monthly_budget_paise)),
+      category_limits_paise: config.category_limits_paise || {},
+      warning_threshold_pct: Math.min(100, Math.max(0, Math.round(config.warning_threshold_pct))),
+      updated_at: new Date().toISOString(),
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function upsertCloudFoodExpense(expense: FoodExpense): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(expense.user_id)) return false;
+  try {
+    const expenseDate = expense.date.slice(0, 10);
+    const payload = {
+      ...(isUuid(expense.id) ? { id: expense.id } : {}),
+      user_id: expense.user_id,
+      title: expense.title.slice(0, 160),
+      category: expense.category,
+      amount_paise: Math.max(0, Math.round(expense.amount_paise)),
+      expense_date: expenseDate,
+      is_verified_order: Boolean(expense.is_verified_order),
+      is_refunded: Boolean(expense.is_refunded),
+      idempotency_key: expense.idempotency_key || null,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = expense.idempotency_key
+      ? await supabase.from('food_expenses').upsert(payload, { onConflict: 'user_id,idempotency_key' })
+      : await supabase.from('food_expenses').upsert(payload);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteCloudFoodExpense(expenseId: string, userId: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(expenseId) || !isUuid(userId)) return false;
+  try {
+    const { error } = await supabase.from('food_expenses').delete().eq('id', expenseId).eq('user_id', userId);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchCloudWeeklyPlan(userId: string, weekStartDate: string): Promise<WeeklyMealPlan | null> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(userId)) return null;
+  try {
+    const { data: planRow } = await supabase
+      .from('weekly_meal_plans')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('week_start_date', weekStartDate)
+      .maybeSingle();
+    if (!planRow) return null;
+    const { data: itemRows } = await supabase
+      .from('weekly_meal_plan_items')
+      .select('*')
+      .eq('plan_id', planRow.id);
+    const items: WeeklyMealPlan['items'] = (itemRows || []).map((r) => ({
+      day: r.day_of_week as WeeklyMealPlan['items'][0]['day'],
+      meal_type: r.meal_type as WeeklyMealPlan['items'][0]['meal_type'],
+      is_locked: Boolean(r.is_locked),
+      restaurant_id: r.restaurant_id || undefined,
+      dish_name: r.dish_name || undefined,
+      estimated_price_paise: r.estimated_price_paise ?? 0,
+      is_veg: Boolean(r.is_veg),
+    }));
+    const total = items.reduce((s, i) => s + i.estimated_price_paise, 0);
+    return {
+      id: planRow.id,
+      user_id: planRow.user_id,
+      week_start_date: planRow.week_start_date,
+      items,
+      total_estimated_paise: total,
+      created_at: planRow.created_at,
+      updated_at: planRow.updated_at,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertCloudWeeklyPlan(plan: WeeklyMealPlan): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(plan.user_id)) return false;
+  try {
+    const { data: saved, error } = await supabase
+      .from('weekly_meal_plans')
+      .upsert(
+        {
+          ...(isUuid(plan.id) ? { id: plan.id } : {}),
+          user_id: plan.user_id,
+          week_start_date: plan.week_start_date.slice(0, 10),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,week_start_date' }
+      )
+      .select('id')
+      .single();
+    if (error || !saved) return false;
+    await supabase.from('weekly_meal_plan_items').delete().eq('plan_id', saved.id);
+    if (plan.items.length > 0) {
+      await supabase.from('weekly_meal_plan_items').insert(
+        plan.items.map((it) => ({
+          plan_id: saved.id,
+          day_of_week: it.day,
+          meal_type: it.meal_type,
+          is_locked: it.is_locked,
+          restaurant_id: it.restaurant_id || null,
+          dish_name: it.dish_name || null,
+          estimated_price_paise: Math.max(0, Math.round(it.estimated_price_paise)),
+          is_veg: it.is_veg,
+        }))
+      );
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchCloudTimetable(userId: string): Promise<TimetableAvailability[]> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(userId)) return [];
+  try {
+    const { data } = await supabase
+      .from('timetable_availabilities')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
+    return (data || []).map((r) => ({
+      id: r.id,
+      user_id: r.user_id,
+      day_of_week: r.day_of_week,
+      free_start_time: r.free_start_time,
+      free_end_time: r.free_end_time,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function upsertCloudTimetableWindow(item: TimetableAvailability): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(item.user_id)) return false;
+  try {
+    const { error } = await supabase.from('timetable_availabilities').upsert({
+      ...(isUuid(item.id) ? { id: item.id } : {}),
+      user_id: item.user_id,
+      day_of_week: item.day_of_week,
+      free_start_time: item.free_start_time,
+      free_end_time: item.free_end_time,
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteCloudTimetableWindow(id: string, userId: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(id) || !isUuid(userId)) return false;
+  try {
+    const { error } = await supabase.from('timetable_availabilities').delete().eq('id', id).eq('user_id', userId);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchCloudNutritionPrefs(userId: string): Promise<NutritionPreferences | null> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(userId)) return null;
+  try {
+    const { data } = await supabase.from('nutrition_preferences').select('*').eq('user_id', userId).maybeSingle();
+    if (!data) return null;
+    return {
+      user_id: data.user_id,
+      prefer_high_protein: Boolean(data.prefer_high_protein),
+      prefer_low_calorie: Boolean(data.prefer_low_calorie),
+      avoid_ingredients: Array.isArray(data.avoid_ingredients) ? data.avoid_ingredients : [],
+      updated_at: data.updated_at,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertCloudNutritionPrefs(prefs: NutritionPreferences): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(prefs.user_id)) return false;
+  try {
+    const { error } = await supabase.from('nutrition_preferences').upsert({
+      user_id: prefs.user_id,
+      prefer_high_protein: prefs.prefer_high_protein,
+      prefer_low_calorie: prefs.prefer_low_calorie,
+      avoid_ingredients: prefs.avoid_ingredients,
+      updated_at: new Date().toISOString(),
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchCloudRewards(userId: string): Promise<RewardAchievement[]> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(userId)) return [];
+  try {
+    const { data } = await supabase
+      .from('reward_achievements')
+      .select('*')
+      .eq('user_id', userId)
+      .order('earned_at', { ascending: false });
+    return (data || []).flatMap((r) => {
+      const def = REWARD_DEFINITIONS.find((d) => d.badge_id === r.badge_id);
+      if (!def) return [];
+      return [{
+        id: r.id,
+        user_id: r.user_id,
+        badge_id: def.badge_id,
+        title: def.title,
+        description: def.description,
+        icon: def.icon,
+        category: def.category,
+        earned_at: r.earned_at,
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function awardCloudAchievement(userId: string, badgeId: string, uniqueEventId: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(userId)) return false;
+  if (!REWARD_DEFINITIONS.some((d) => d.badge_id === badgeId)) return false;
+  try {
+    const { error } = await supabase.from('reward_achievements').upsert(
+      { user_id: userId, badge_id: badgeId, unique_event_id: uniqueEventId },
+      { onConflict: 'user_id,unique_event_id' }
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchCloudCampusPools(circleId: string): Promise<CampusPoolProposal[]> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(circleId)) return [];
+  try {
+    const { data } = await supabase
+      .from('campus_pools')
+      .select('*, campus_pool_participants(*)')
+      .or(`initiating_circle_id.eq.${circleId},invited_circle_ids.cs.{${circleId}}`)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    return (data || []).map((row) => {
+      const parts = (row.campus_pool_participants || []) as Array<{ circle_id: string; individual_subtotal_paise: number }>;
+      const individual_subtotals: Record<string, number> = {};
+      let combined = 0;
+      for (const p of parts) {
+        individual_subtotals[p.circle_id] = p.individual_subtotal_paise;
+        combined += p.individual_subtotal_paise;
+      }
+      return {
+        id: row.id,
+        initiating_circle_id: row.initiating_circle_id,
+        initiating_circle_name: '',
+        invited_circle_ids: row.invited_circle_ids || [],
+        participating_circle_ids: parts.map((p) => p.circle_id),
+        restaurant_id: row.restaurant_id,
+        restaurant_name: row.restaurant_name || row.restaurant_id,
+        meal_window_title: row.meal_window_title || 'Coordinated Meal Window',
+        pickup_location: row.pickup_location,
+        status: row.status,
+        combined_subtotal_paise: combined,
+        individual_subtotals,
+        estimated_savings_paise: 0,
+        cutoff_time: row.cutoff_time,
+        created_at: row.created_at,
+        created_by: row.created_by,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function upsertCloudCampusPool(pool: CampusPoolProposal, actorUserId: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(actorUserId) || !isUuid(pool.initiating_circle_id)) return false;
+  try {
+    const { data: saved, error } = await supabase
+      .from('campus_pools')
+      .upsert({
+        ...(isUuid(pool.id) ? { id: pool.id } : {}),
+        initiating_circle_id: pool.initiating_circle_id,
+        restaurant_id: pool.restaurant_id,
+        restaurant_name: pool.restaurant_name,
+        meal_window_title: pool.meal_window_title,
+        pickup_location: pool.pickup_location,
+        invited_circle_ids: pool.invited_circle_ids.filter(isUuid),
+        status: pool.status,
+        cutoff_time: pool.cutoff_time,
+        created_by: isUuid(pool.created_by) ? pool.created_by : actorUserId,
+        updated_at: new Date().toISOString(),
+      })
+      .select('id')
+      .single();
+    if (error || !saved) return false;
+    for (const cid of pool.participating_circle_ids.filter(isUuid)) {
+      await supabase.from('campus_pool_participants').upsert(
+        {
+          pool_id: saved.id,
+          circle_id: cid,
+          individual_subtotal_paise: Math.max(0, Math.round(pool.individual_subtotals[cid] || 0)),
+        },
+        { onConflict: 'pool_id,circle_id' }
+      );
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchCloudCampusEvents(organizerId: string): Promise<CampusEventCatering[]> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(organizerId)) return [];
+  try {
+    const { data } = await supabase
+      .from('campus_events')
+      .select('*')
+      .eq('organizer_id', organizerId)
+      .order('created_at', { ascending: false })
+      .limit(25);
+    return (data || []).map((r) => ({
+      id: r.id,
+      organizer_id: r.organizer_id,
+      organizer_name: 'You (organizer)',
+      event_name: r.event_name,
+      event_type: r.event_type,
+      event_date: r.event_date,
+      expected_attendance: r.expected_attendance,
+      confirmed_attendance: r.confirmed_attendance,
+      per_person_budget_paise: r.per_person_budget_paise,
+      total_budget_paise: r.total_budget_paise,
+      dietary_distribution: r.dietary_distribution || { veg: 0, non_veg: 0, jain: 0, vegan: 0 },
+      status: r.status,
+      pickup_checklist: Array.isArray(r.pickup_checklist) ? r.pickup_checklist : [],
+      created_at: r.created_at,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function upsertCloudCampusEvent(event: CampusEventCatering): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(event.organizer_id)) return false;
+  try {
+    const { error } = await supabase.from('campus_events').upsert({
+      ...(isUuid(event.id) ? { id: event.id } : {}),
+      organizer_id: event.organizer_id,
+      event_name: event.event_name.slice(0, 140),
+      event_type: event.event_type,
+      event_date: event.event_date.slice(0, 10),
+      expected_attendance: event.expected_attendance,
+      confirmed_attendance: event.confirmed_attendance,
+      per_person_budget_paise: Math.max(0, Math.round(event.per_person_budget_paise)),
+      total_budget_paise: Math.max(0, Math.round(event.total_budget_paise)),
+      dietary_distribution: event.dietary_distribution,
+      pickup_checklist: event.pickup_checklist,
+      status: event.status,
+      updated_at: new Date().toISOString(),
+    });
+    return !error;
+  } catch {
+    return false;
   }
 }

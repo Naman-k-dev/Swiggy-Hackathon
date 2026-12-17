@@ -47,9 +47,13 @@ export async function getServerAuth(req: Request): Promise<ServerAuth | null> {
     }
   }
 
-  // 2) Demo persona header (local demo accounts only, never a real UUID).
+  // 2) Demo persona header (local demo accounts only, never a real UUID, and only when demo presets are enabled).
+  if (process.env.NEXT_PUBLIC_ENABLE_DEMO_PRESETS === 'false') {
+    return null;
+  }
   const demoId = req.headers.get('x-demo-user-id')?.trim();
-  if (demoId && demoId.length >= 1 && demoId.length <= 80) {
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(demoId || '');
+  if (demoId && !isUuid && demoId.length >= 1 && demoId.length <= 80 && /^[a-zA-Z0-9_-]+$/.test(demoId)) {
     return { userId: demoId, isDemo: true };
   }
 

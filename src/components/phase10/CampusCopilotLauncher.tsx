@@ -6,11 +6,20 @@ import { Button } from '@/components/ui/button';
 import { useApp } from '@/lib/store/demo-context';
 import { authHeaders } from '@/lib/security/api-client';
 
+interface CopilotProposalUI {
+  id: string;
+  tool: string;
+  label: string;
+  payload: Record<string, unknown>;
+  status: 'pending' | 'confirmed' | 'dismissed';
+}
+
 interface CopilotMessageUI {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   provider?: string;
+  proposal?: CopilotProposalUI;
 }
 
 const STARTERS = [
@@ -50,10 +59,42 @@ export function CampusCopilotLauncher({ onOpenChange }: { onOpenChange?: (open: 
       });
       const data = await res.json().catch(() => ({}));
       const reply = data.reply || data.explanation || 'I couldn\'t process that right now. Try asking for restaurants within a budget.';
-      setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'assistant', content: reply, provider: data.provider || 'deterministic' }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          content: reply,
+          provider: data.provider || 'deterministic',
+          ...(data.proposal ? { proposal: data.proposal } : {}),
+        },
+      ]);
     } catch {
       setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'assistant', content: 'Network issue reaching Copilot. CircleMatch still works directly from your Circle page.', provider: 'deterministic' }]);
     } finally { setLoading(false); }
+  };
+
+  const handleProposalDecision = async (msgId: string, proposal: CopilotProposalUI, decision: 'confirmed' | 'dismissed') => {
+    try {
+      const headers = await authHeaders(currentUser.id);
+      await fetch('/api/copilot', {
+        method: 'PATCH',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          proposal_id: proposal.id,
+          decision,
+          tool: proposal.tool,
+          payload: proposal.payload,
+        }),
+      });
+    } catch {
+      // non-fatal
+    }
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === msgId && m.proposal ? { ...m, proposal: { ...m.proposal, status: decision } } : m
+      )
+    );
   };
 
   return (
@@ -87,6 +128,21 @@ export function CampusCopilotLauncher({ onOpenChange }: { onOpenChange?: (open: 
               <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${m.role === 'user' ? 'bg-swiggy-orange text-white rounded-br-md' : 'bg-white dark:bg-slate-800 text-charcoal-800 dark:text-slate-200 border border-charcoal-100 dark:border-slate-700 rounded-bl-md shadow-sm'}`}>
                   <p className="whitespace-pre-wrap">{m.content}</p>
+                  {m.proposal && (
+                    <div className="mt-2 p-2 rounded-xl bg-orange-50/80 dark:bg-slate-900 border border-orange-200/70 dark:border-slate-700 space-y-1.5">
+                      <p className="text-[11px] font-bold text-charcoal-900 dark:text-white">{m.proposal.label}</p>
+                      {m.proposal.status === 'pending' ? (
+                        <div className="flex gap-1.5">
+                          <button type="button" onClick={() => handleProposalDecision(m.id, m.proposal!, 'confirmed')} className="px-2 py-1 rounded-lg bg-swiggy-orange text-white text-[10px] font-bold">Confirm review</button>
+                          <button type="button" onClick={() => handleProposalDecision(m.id, m.proposal!, 'dismissed')} className="px-2 py-1 rounded-lg bg-charcoal-100 dark:bg-slate-700 text-charcoal-600 dark:text-slate-300 text-[10px] font-bold">Dismiss</button>
+                        </div>
+                      ) : (
+                        <p className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">
+                          {m.proposal.status === 'confirmed' ? 'Confirmed for Circle review (no order placed)' : 'Dismissed'}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {m.provider && <p className="text-[9px] mt-1 opacity-60 font-bold uppercase tracking-wide">{m.provider === 'gemini' ? 'Gemini • grounded' : 'Deterministic fallback'}</p>}
                 </div>
               </div>
