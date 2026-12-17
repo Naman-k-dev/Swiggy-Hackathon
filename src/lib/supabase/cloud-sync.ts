@@ -55,8 +55,14 @@ export function createCloudId(prefix: string): string {
 export async function checkCloudSchemaReadiness(): Promise<SupabaseSchemaStatus> {
   if (!isSupabaseConfigured || !supabase) return 'disabled';
   try {
-    const { error } = await supabase.from('profiles').select('id').limit(1);
-    if (error && isSchemaMissingError(error)) {
+    const [profilesRes, budgetsRes] = await Promise.all([
+      supabase.from('profiles').select('id').limit(1),
+      supabase.from('food_budgets').select('user_id').limit(1),
+    ]);
+    if (
+      (profilesRes.error && isSchemaMissingError(profilesRes.error)) ||
+      (budgetsRes.error && isSchemaMissingError(budgetsRes.error))
+    ) {
       return 'migrations_missing';
     }
     return 'ready';
