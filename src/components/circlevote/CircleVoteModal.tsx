@@ -174,7 +174,7 @@ export function CircleVoteModal({
           setCreatingNew(false);
           onClose();
         }}
-        title="🗳️ The Decision Room — CircleVote"
+        title="The Decision Room — CircleVote"
         description="Less debating. More eating. Let your circle vote on up to 3 compatible restaurants."
         className="max-w-2xl"
       >
@@ -302,7 +302,7 @@ export function CircleVoteModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="🗳️ The Decision Room — CircleVote"
+      title="The Decision Room — CircleVote"
       description="Less debating. More eating. Group restaurant consensus powered by Swiggy Campus Circles."
       className="max-w-4xl"
     >

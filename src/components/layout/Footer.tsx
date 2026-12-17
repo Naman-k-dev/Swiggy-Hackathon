@@ -8,8 +8,10 @@ export function Footer() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-swiggy-orange flex items-center justify-center text-white font-black text-base">
-              S
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-swiggy-orange to-orange-600 flex items-center justify-center text-white shadow-sm shadow-orange-500/25">
+              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                <path d="M12 2C7.8 2 4.5 5.2 4.5 9.3c0 4.8 5.6 10.6 7.1 12.1.2.2.6.2.8 0 1.5-1.5 7.1-7.3 7.1-12.1C19.5 5.2 16.2 2 12 2zm0 10.2a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8z" />
+              </svg>
             </div>
             <div>
               <span className="font-extrabold text-base text-white tracking-tight block leading-tight">

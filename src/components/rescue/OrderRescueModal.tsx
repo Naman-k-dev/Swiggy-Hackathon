@@ -138,7 +138,7 @@ export function OrderRescueModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="🛟 Order Rescue AI — Save the Group Order"
+      title="Order Rescue AI — Save the Group Order"
       description="Plans change. Your food order doesn't have to fall apart. Autonomous squad recovery."
       className="max-w-3xl"
     >

@@ -223,7 +223,7 @@ export default function CreateCirclePage() {
         <Modal
           isOpen={true}
           onClose={() => router.push(`/circles/${createdCircle.id}`)}
-          title="🎉 Circle Created Successfully!"
+          title="Circle Created Successfully!"
           description={`"${createdCircle.name}" is now live. Share the invite link with your campus mates so they can join.`}
         >
           <div className="space-y-5 pt-2">

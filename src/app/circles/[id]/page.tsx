@@ -454,7 +454,7 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
               onClick={() => setRescueModalOpen(true)}
               className="font-bold text-xs rounded-xl bg-swiggy-orange hover:bg-orange-600"
             >
-              Review Alternatives 🛟
+              Review Alternatives
             </Button>
             <Button
               variant="outline"
@@ -486,8 +486,8 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
             />
           ) : (
             <div className="rounded-3xl glass-card p-8 text-center space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-orange-50 dark:bg-orange-500/20 text-swiggy-orange flex items-center justify-center mx-auto text-2xl">
-                🍕
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/25 text-swiggy-orange flex items-center justify-center mx-auto">
+                <Utensils className="w-6 h-6" strokeWidth={1.75} />
               </div>
               <div>
                 <h3 className="font-extrabold text-lg text-charcoal-900 dark:text-white">
@@ -542,8 +542,9 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
                     {mealWindows.map((mw) => (
                       <div key={mw.id} className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-charcoal-100 dark:border-slate-700 shadow-xs flex items-center justify-between">
                         <div>
-                          <p className="text-xs font-bold text-charcoal-900 dark:text-white">
-                            {mw.meal_type === 'Lunch' ? '🍱' : mw.meal_type === 'Dinner' ? '🌙' : '☕'} {mw.title}
+                          <p className="text-xs font-bold text-charcoal-900 dark:text-white flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-swiggy-orange shrink-0" />
+                            <span>{mw.title}</span>
                           </p>
                           <p className="text-[10px] text-charcoal-500 dark:text-slate-400 mt-0.5 capitalize">
                             {mw.target_time} IST • {mw.recurrence} • {mw.pickup_point}
@@ -600,7 +601,7 @@ export default function CircleDetailPage({ params }: CirclePageProps) {
                 <TrendingDown className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
                 {subtotalPaise > 40000 ? (
                   <span className="font-bold">
-                    🎉 ₹400 Group Pool Threshold Reached (Delivery Fee Waived)
+                    ₹400 Group Pool Threshold Reached (Delivery Fee Waived)
                   </span>
                 ) : (
                   <span>

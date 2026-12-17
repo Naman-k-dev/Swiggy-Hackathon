@@ -18,6 +18,7 @@ import {
   UserPlus,
   History,
   ExternalLink,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -154,7 +155,7 @@ export default function DashboardPage() {
             {currentUser.college} • {todayFormatted}
           </p>
           <h1 className="text-2xl sm:text-3xl font-black text-charcoal-900 dark:text-white tracking-tight">
-            Welcome back, {currentUser.full_name.split(' ')[0]} 👋
+            Welcome back, {currentUser.full_name.split(' ')[0]}
           </h1>
           <p className="text-xs sm:text-sm text-charcoal-500 dark:text-zinc-400 mt-1">
             Create a circle with friends, order into one shared cart, and split bills automatically.
@@ -266,8 +267,8 @@ export default function DashboardPage() {
 
         {userCircles.length === 0 ? (
           <div className="rounded-3xl glass-card p-8 text-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl glass-pill text-swiggy-orange flex items-center justify-center mx-auto text-2xl">
-              🍕
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/25 text-swiggy-orange flex items-center justify-center mx-auto">
+              <UtensilsCrossed className="w-6 h-6" strokeWidth={1.75} />
             </div>
             <div>
               <h3 className="font-bold text-base text-charcoal-900 dark:text-white">

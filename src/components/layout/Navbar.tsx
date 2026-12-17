@@ -136,8 +136,10 @@ export function Navbar() {
             {/* Brand Logo */}
             <div className="flex items-center gap-3">
               <Link href="/dashboard" className="flex items-center gap-2 group pl-1">
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-swiggy-orange flex items-center justify-center text-white font-black text-base sm:text-lg shadow-sm transition-transform group-hover:scale-105">
-                  S
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-swiggy-orange to-orange-600 flex items-center justify-center text-white shadow-sm shadow-orange-500/25 transition-transform group-hover:scale-105">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                    <path d="M12 2C7.8 2 4.5 5.2 4.5 9.3c0 4.8 5.6 10.6 7.1 12.1.2.2.6.2.8 0 1.5-1.5 7.1-7.3 7.1-12.1C19.5 5.2 16.2 2 12 2zm0 10.2a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8z" />
+                  </svg>
                 </div>
                 <div className="flex flex-col">
                   <span
@@ -169,7 +171,7 @@ export function Navbar() {
                         }`}
                       aria-current={isActive ? 'page' : undefined}
                     >
-                      <Icon className="w-4 h-4" aria-hidden="true" />
+                      <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                       <span>{link.label}</span>
                     </Link>
                   );
