@@ -124,11 +124,15 @@ export function Navbar() {
         } z-40 pointer-events-none px-3 sm:px-6 pt-3 pb-1 transition-all duration-300`}
       >
         <div
-          className={`pointer-events-auto max-w-6xl mx-auto rounded-full px-3 sm:px-5 backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ${
+          className={`pointer-events-auto max-w-6xl mx-auto rounded-full px-3 sm:px-5 backdrop-blur-3xl backdrop-saturate-150 ring-1 transition-all duration-300 ${
             isHeroGlass
-              ? 'bg-white/25 dark:bg-white/15 border border-white/45 shadow-[0_8px_32px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.5)]'
-              : 'bg-white/65 dark:bg-slate-900/65 border border-white/40 dark:border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.3)]'
+              ? 'bg-gradient-to-b from-white/35 via-white/20 to-white/15 dark:from-white/20 dark:via-white/12 dark:to-white/10 border border-white/50 ring-white/30 shadow-[0_8px_32px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.65)]'
+              : 'bg-gradient-to-b from-white/75 via-white/60 to-white/50 dark:from-slate-900/75 dark:via-slate-900/65 dark:to-slate-900/55 border border-white/45 dark:border-white/15 ring-black/5 dark:ring-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.4)]'
           }`}
+          style={{
+            backdropFilter: 'blur(28px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(28px) saturate(180%)',
+          }}
         >
           <div className="flex items-center justify-between h-12 sm:h-[52px]">
             {/* Brand Logo */}
@@ -245,7 +249,13 @@ export function Navbar() {
                     </button>
 
                     {userDropdownOpen && (
-                      <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl shadow-xl border border-white/30 dark:border-white/10 p-2 z-50">
+                      <div
+                        className="absolute right-0 mt-2 w-56 rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-3xl backdrop-saturate-150 shadow-2xl border border-white/40 dark:border-white/15 p-2 z-50"
+                        style={{
+                          backdropFilter: 'blur(28px) saturate(180%)',
+                          WebkitBackdropFilter: 'blur(28px) saturate(180%)',
+                        }}
+                      >
                         <div className="px-3 py-2 border-b border-slate-50 dark:border-slate-800">
                           <p className="font-bold text-sm text-charcoal-900 dark:text-white truncate">{currentUser.full_name}</p>
                           <p className="text-xs text-charcoal-400 dark:text-slate-500 truncate">{currentUser.college}</p>
@@ -349,7 +359,16 @@ export function Navbar() {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div id="mobile-menu" className="pointer-events-auto md:hidden max-w-6xl mx-auto mt-2 rounded-3xl border border-white/35 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl px-4 pt-3 pb-5 space-y-3 shadow-2xl" role="navigation" aria-label="Mobile menu">
+          <div
+            id="mobile-menu"
+            className="pointer-events-auto md:hidden max-w-6xl mx-auto mt-2 rounded-3xl border border-white/40 dark:border-white/15 bg-white/75 dark:bg-slate-900/75 backdrop-blur-3xl backdrop-saturate-150 px-4 pt-3 pb-5 space-y-3 shadow-2xl"
+            style={{
+              backdropFilter: 'blur(28px) saturate(180%)',
+              WebkitBackdropFilter: 'blur(28px) saturate(180%)',
+            }}
+            role="navigation"
+            aria-label="Mobile menu"
+          >
             {isAuthenticated && currentUser ? (
               <div className="flex items-center justify-between p-3 bg-charcoal-50 dark:bg-slate-800 rounded-2xl">
                 <div className="flex items-center gap-3">
