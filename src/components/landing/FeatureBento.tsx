@@ -11,13 +11,13 @@ import {
 
 export function FeatureBento() {
   return (
-    <section className="py-24 relative overflow-hidden bg-gradient-to-b from-white via-[#FAFAF8] to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors">
+    <section className="py-24 relative overflow-hidden bg-transparent transition-colors">
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[500px] bg-gradient-to-tr from-orange-200/20 via-amber-100/10 to-transparent blur-[140px] -z-10 pointer-events-none rounded-full" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-          <div className="inline-flex items-center gap-2 glass-pill dark:bg-slate-800 px-3.5 py-1.5 rounded-full border border-orange-200 dark:border-slate-700 text-xs font-bold text-swiggy-orange uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 glass-pill px-3.5 py-1.5 rounded-full border border-orange-200/80 dark:border-orange-500/20 text-xs font-bold text-swiggy-orange uppercase tracking-wider">
             Built for Campus Dynamics
           </div>
           <h2 className="text-3xl sm:text-5xl font-black text-charcoal-900 dark:text-white tracking-tight">
@@ -63,7 +63,7 @@ export function FeatureBento() {
           </div>
 
           {/* Card 2: Student Budget Guardrails */}
-          <div className="rounded-[2.5rem] glass-card dark:bg-slate-900 dark:border-slate-800 p-8 flex flex-col justify-between hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1">
+          <div className="rounded-[2.5rem] glass-card p-8 flex flex-col justify-between hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1">
             <div className="space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-950/50 dark:to-orange-950/50 text-amber-700 dark:text-amber-400 flex items-center justify-center shadow-inner">
                 <Wallet className="w-7 h-7" />
@@ -81,7 +81,7 @@ export function FeatureBento() {
           </div>
 
           {/* Card 3: Dietary Tag Transparency */}
-          <div className="rounded-[2.5rem] glass-card dark:bg-slate-900 dark:border-slate-800 p-8 flex flex-col justify-between hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1">
+          <div className="rounded-[2.5rem] glass-card p-8 flex flex-col justify-between hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1">
             <div className="space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-100 to-green-100 dark:from-emerald-950/50 dark:to-green-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shadow-inner">
                 <Leaf className="w-7 h-7" />
@@ -99,7 +99,7 @@ export function FeatureBento() {
           </div>
 
           {/* Card 4: Cutoff Timers & Automatic Locking */}
-          <div className="rounded-[2.5rem] glass-card dark:bg-slate-900 dark:border-slate-800 p-8 flex flex-col justify-between hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1">
+          <div className="rounded-[2.5rem] glass-card p-8 flex flex-col justify-between hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1">
             <div className="space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-100 to-amber-100 dark:from-orange-950/50 dark:to-amber-950/50 text-swiggy-orange flex items-center justify-center shadow-inner">
                 <Clock3 className="w-7 h-7" />
@@ -117,7 +117,7 @@ export function FeatureBento() {
           </div>
 
           {/* Card 5: Campus Gate Drop Point */}
-          <div className="rounded-[2.5rem] glass-card dark:bg-slate-900 dark:border-slate-800 p-8 flex flex-col justify-between hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1 border-orange-200 dark:border-orange-500/30 bg-gradient-to-br from-white via-orange-50/40 to-amber-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-orange-950/20">
+          <div className="rounded-[2.5rem] glass-card p-8 flex flex-col justify-between hover:shadow-card-hover transition-all duration-300 transform hover:-translate-y-1 border-orange-200/70 dark:border-orange-500/30 bg-gradient-to-br from-white/90 via-orange-50/40 to-amber-50/50 dark:from-white/[0.06] dark:via-white/[0.03] dark:to-orange-500/[0.08]">
             <div className="space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-swiggy-orange to-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-200/50">
                 <Sparkles className="w-7 h-7" />

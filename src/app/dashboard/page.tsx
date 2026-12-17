@@ -146,21 +146,16 @@ export default function DashboardPage() {
   });
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 bg-[#FAFAF8] dark:bg-slate-950 min-h-screen transition-colors">
-      {/* Compact Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-charcoal-200/60 dark:border-slate-800">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8 transition-colors">
+      {/* Header Banner */}
+      <header className="glass-card rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-swiggy-orange flex items-center justify-center text-white font-black text-lg">
-              S
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-charcoal-900 dark:text-white tracking-tight">
-              Welcome back, {currentUser.full_name.split(' ')[0]}! 👋
-            </h1>
-          </div>
-          <p className="text-xs text-charcoal-500 dark:text-slate-400 mt-0.5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-swiggy-orange mb-1">
             {currentUser.college} • {todayFormatted}
           </p>
+          <h1 className="text-2xl sm:text-3xl font-black text-charcoal-900 dark:text-white tracking-tight">
+            Welcome back, {currentUser.full_name.split(' ')[0]} 👋
+          </h1>
         </div>
 
         {/* Action Buttons */}
@@ -169,7 +164,7 @@ export default function DashboardPage() {
             variant="outline"
             size="sm"
             onClick={() => setPilotLabOpen(true)}
-            className="glass-pill dark:bg-slate-900 dark:border-orange-500/30 text-swiggy-orange hover:bg-orange-50 dark:hover:bg-orange-500/10 rounded-xl gap-1 text-xs font-bold h-8 px-3"
+            className="glass-pill text-swiggy-orange hover:bg-orange-500/10 rounded-full gap-1.5 text-xs font-bold h-9 px-3.5"
             title="Campus Pilot Lab — Student Empirical Research & Telemetry"
           >
             <FlaskConical className="w-3.5 h-3.5 text-swiggy-orange" />
@@ -180,7 +175,7 @@ export default function DashboardPage() {
             variant="outline"
             size="sm"
             onClick={handleImportDemo}
-            className="glass-pill dark:bg-slate-900 dark:border-orange-500/30 text-swiggy-orange hover:bg-orange-50 dark:hover:bg-orange-500/10 rounded-xl gap-1 text-xs font-bold h-8 px-3"
+            className="glass-pill text-swiggy-orange hover:bg-orange-500/10 rounded-full gap-1.5 text-xs font-bold h-9 px-3.5"
             title="Pre-populate mock campus squads and active carts for judging"
           >
             {demoLoadedMsg ? (
@@ -200,25 +195,28 @@ export default function DashboardPage() {
             variant="outline"
             size="sm"
             onClick={() => setJoinModalOpen(true)}
-            className="glass-pill dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200 rounded-xl gap-1.5 text-xs font-bold h-8 px-3"
+            className="glass-pill text-charcoal-700 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10 rounded-full gap-1.5 text-xs font-bold h-9 px-3.5"
           >
-            <KeyRound className="w-3.5 h-3.5 text-charcoal-600 dark:text-slate-400" />
+            <KeyRound className="w-3.5 h-3.5 text-charcoal-500 dark:text-zinc-400" />
             <span>Join Circle</span>
           </Button>
 
           <Link href="/circles/create">
-            <Button size="sm" className="rounded-xl gap-1.5 text-xs font-bold bg-gradient-to-r from-swiggy-orange to-orange-600 text-white border-none h-8 px-3">
+            <Button size="sm" className="rounded-full gap-1.5 text-xs font-bold bg-gradient-to-r from-swiggy-orange to-orange-600 hover:from-orange-500 hover:to-orange-600 text-white border-none h-9 px-4 shadow-md shadow-orange-500/20">
               <Plus className="w-3.5 h-3.5" />
-              <span>Create</span>
+              <span>Create Circle</span>
             </Button>
           </Link>
         </div>
       </header>
 
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Main Column */}
+        <div className="lg:col-span-7 space-y-6">
       {/* Active Order Session - Primary Card */}
       {activeSessionCircle && activeSession && (
         <section className="space-y-3" aria-labelledby="active-session-heading">
-          <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm border-l-4 border-swiggy-orange">
+          <div className="rounded-3xl glass-card p-5 border-l-4 border-l-swiggy-orange">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-950/30 flex items-center justify-center text-xl flex-shrink-0">
                 {activeSessionCircle.emoji || '🍱'}
@@ -254,26 +252,26 @@ export default function DashboardPage() {
         <section className="grid grid-cols-2 gap-3" aria-labelledby="quick-actions-heading">
           <Link
             href={`/circles/${userCircles[0].id}`}
-            className="rounded-xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center gap-3 hover:border-swiggy-orange transition-colors group"
+            className="rounded-2xl glass-card p-4 flex items-center gap-3 hover:border-swiggy-orange/60 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-swiggy-orange/10 dark:bg-swiggy-orange/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-swiggy-orange/15 flex items-center justify-center group-hover:scale-105 transition-transform">
               <Sparkles className="w-5 h-5 text-swiggy-orange" />
             </div>
             <div>
               <p className="font-bold text-sm text-charcoal-900 dark:text-white">CircleMatch AI</p>
-              <p className="text-xs text-charcoal-500 dark:text-slate-400">Balance diets & budgets</p>
+              <p className="text-xs text-charcoal-500 dark:text-zinc-400">Balance diets & budgets</p>
             </div>
           </Link>
           <Link
             href="/circles/create"
-            className="rounded-xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center gap-3 hover:border-emerald-500 transition-colors group"
+            className="rounded-2xl glass-card p-4 flex items-center gap-3 hover:border-emerald-500/60 transition-all group"
           >
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/30 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center group-hover:scale-105 transition-transform">
               <Plus className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
               <p className="font-bold text-sm text-charcoal-900 dark:text-white">Create Circle</p>
-              <p className="text-xs text-charcoal-500 dark:text-slate-400">New group for meals</p>
+              <p className="text-xs text-charcoal-500 dark:text-zinc-400">New group for meals</p>
             </div>
           </Link>
         </section>
@@ -295,35 +293,35 @@ export default function DashboardPage() {
         </div>
 
         {userCircles.length === 0 ? (
-          <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-6 text-center space-y-3">
-            <div className="w-14 h-14 rounded-2xl glass-pill dark:bg-slate-800 text-swiggy-orange flex items-center justify-center mx-auto text-2xl">
+          <div className="rounded-3xl glass-card p-8 text-center space-y-4">
+            <div className="w-14 h-14 rounded-2xl glass-pill text-swiggy-orange flex items-center justify-center mx-auto text-2xl">
               🍕
             </div>
             <div>
               <h3 className="font-bold text-base text-charcoal-900 dark:text-white">
                 No Circles Yet
               </h3>
-              <p className="text-xs text-charcoal-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
+              <p className="text-xs text-charcoal-500 dark:text-zinc-400 max-w-sm mx-auto mt-1">
                 Create a circle for your hostel roommates or join an existing one with an invite code.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row justify-center gap-2">
+            <div className="flex flex-col sm:flex-row justify-center gap-2.5">
               <Button
                 size="sm"
                 onClick={handleImportDemo}
-                className="rounded-xl font-bold bg-swiggy-orange text-white shadow-sm flex items-center justify-center gap-1.5"
+                className="rounded-full font-bold bg-gradient-to-r from-swiggy-orange to-orange-600 text-white shadow-md shadow-orange-500/20 flex items-center justify-center gap-1.5 px-4"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Import Demo Squads</span>
               </Button>
-              <Button size="sm" onClick={() => setJoinModalOpen(true)} variant="outline" className="glass-pill dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5">
+              <Button size="sm" onClick={() => setJoinModalOpen(true)} variant="outline" className="glass-pill rounded-full text-charcoal-700 dark:text-zinc-200 flex items-center justify-center gap-1.5 px-4">
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Join with Code</span>
               </Button>
             </div>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {userCircles.slice(0, 3).map((circle) => {
               const session = getSession(circle.id);
               const members = getCircleMembers(circle.id);
@@ -333,9 +331,9 @@ export default function DashboardPage() {
                 <Link
                   key={circle.id}
                   href={`/circles/${circle.id}`}
-                  className="rounded-xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex items-center gap-3 hover:border-slate-200 dark:hover:border-slate-700 transition-colors group"
+                  className="rounded-2xl glass-card p-4 flex items-center gap-3 hover:border-white/30 dark:hover:border-white/20 transition-all group"
                 >
-                  <div className="w-11 h-11 rounded-xl glass-pill dark:bg-slate-800 dark:border-slate-700 flex items-center justify-center text-xl group-hover:scale-105 transition-transform">
+                  <div className="w-11 h-11 rounded-xl glass-pill flex items-center justify-center text-xl group-hover:scale-105 transition-transform">
                     {circle.emoji || '🍱'}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -371,7 +369,7 @@ export default function DashboardPage() {
             {userCircles.length > 3 && (
               <Link
                 href="/circles"
-                className="rounded-xl glass-pill dark:bg-slate-900 dark:border-slate-800 p-3 text-center text-sm font-medium text-charcoal-600 dark:text-slate-300 hover:text-swiggy-orange hover:bg-charcoal-50 dark:hover:bg-slate-800 transition-colors"
+                className="block rounded-2xl glass-pill p-3 text-center text-sm font-semibold text-charcoal-600 dark:text-zinc-300 hover:text-swiggy-orange transition-colors"
               >
                 View all {userCircles.length} circles
               </Link>
@@ -388,7 +386,7 @@ export default function DashboardPage() {
           </h2>
           <Link
             href={`/circles/${recentOrder.circle_id}/orders/${recentOrder.id}`}
-            className="rounded-xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:border-slate-200 dark:hover:border-slate-700 transition-colors"
+            className="rounded-2xl glass-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:border-white/30 dark:hover:border-white/20 transition-all"
           >
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
@@ -423,7 +421,7 @@ export default function DashboardPage() {
 
       {/* Cloud Migration Notice */}
       {supabaseSchemaStatus === 'migrations_missing' && !isDemoMode && (
-        <section className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-4" role="alert">
+        <section className="rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-4 backdrop-blur-md" role="alert">
           <div className="flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
             <div className="text-xs">
@@ -437,6 +435,14 @@ export default function DashboardPage() {
           </div>
         </section>
       )}
+        </div>
+
+        {/* Right Intelligence & Wallet Column */}
+        <aside aria-label="Phase 10 campus tools" className="lg:col-span-5 space-y-6">
+          <BestBasketDrawer />
+          {currentUser && <CampusWalletWidget userId={currentUser.id} />}
+        </aside>
+      </div>
 
       {/* Join Circle Modal */}
       <Modal
@@ -501,11 +507,6 @@ export default function DashboardPage() {
       {/* Campus Pilot Lab Modal */}
       <PilotLabDashboardModal isOpen={pilotLabOpen} onClose={() => setPilotLabOpen(false)} currentUser={currentUser} />
 
-      {/* Phase 10 — progressive-disclosure contextual surfaces (Home stays light) */}
-      <section aria-label="Phase 10 campus tools" className="space-y-4 mt-6">
-        <BestBasketDrawer />
-        {currentUser && <CampusWalletWidget userId={currentUser.id} />}
-      </section>
       <CampusCopilotLauncher />
     </div>
   );

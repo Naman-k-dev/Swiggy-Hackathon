@@ -20,7 +20,7 @@ export function DemoPreview() {
   };
 
   return (
-    <section className="py-20 bg-charcoal-900 text-white relative overflow-hidden">
+    <section className="py-20 bg-charcoal-900 dark:bg-[#08090f] text-white relative overflow-hidden border-b border-white/[0.06]">
       {/* Background decoration */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-swiggy-orange/10 rounded-full blur-3xl pointer-events-none" />
 

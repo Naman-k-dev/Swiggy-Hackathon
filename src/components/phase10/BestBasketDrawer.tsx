@@ -74,12 +74,12 @@ export function BestBasketDrawer({ circleId }: BestBasketDrawerProps) {
   );
 
   return (
-    <div className="rounded-2xl border border-charcoal-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-card overflow-hidden">
+    <div className="rounded-3xl glass-card overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-charcoal-50 dark:hover:bg-slate-800 transition-colors"
+        className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-white/40 dark:hover:bg-white/[0.04] transition-colors"
       >
         <span className="flex items-center gap-2 font-bold text-sm text-charcoal-900 dark:text-white">
           <ShoppingBasket className="w-4 h-4 text-swiggy-orange" />
@@ -90,7 +90,7 @@ export function BestBasketDrawer({ circleId }: BestBasketDrawerProps) {
       </button>
 
       {open && (
-        <div className="px-4 pb-4 pt-2 border-t border-charcoal-100 dark:border-slate-800 space-y-3">
+        <div className="px-5 pb-5 pt-3 border-t border-charcoal-100/80 dark:border-white/10 space-y-3">
           <div className="flex flex-wrap items-end gap-3">
             <label className="text-xs font-bold text-charcoal-500 dark:text-slate-400">
               Group size

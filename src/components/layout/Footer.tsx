@@ -4,7 +4,7 @@ import { Sparkles, Heart, ShieldAlert } from 'lucide-react';
 
 export function Footer() {
   return (
-    <footer className="bg-charcoal-900 text-white border-t border-charcoal-800 mt-20">
+    <footer className="bg-charcoal-900 dark:bg-[#050609]/90 backdrop-blur-xl text-white border-t border-charcoal-800 dark:border-white/[0.08] mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand Info */}

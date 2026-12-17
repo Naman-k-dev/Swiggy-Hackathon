@@ -20,7 +20,7 @@ export default function CirclesDirectoryPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-charcoal-200 dark:border-slate-800 shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-4 glass-card p-6 rounded-3xl">
         <div className="flex items-center gap-3">
           <span className="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-950/40 flex items-center justify-center text-swiggy-orange">
             <Users className="w-6 h-6" />
@@ -41,7 +41,7 @@ export default function CirclesDirectoryPage() {
 
       <section className="space-y-4">
         {userCircles.length === 0 ? (
-          <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border border-charcoal-200 dark:border-slate-800 p-8 space-y-4">
+          <div className="text-center py-12 glass-card rounded-3xl p-8 space-y-4">
             <div className="w-16 h-16 rounded-full bg-orange-50 dark:bg-orange-950/40 text-swiggy-orange flex items-center justify-center mx-auto text-2xl font-bold">
               👥
             </div>
@@ -61,7 +61,7 @@ export default function CirclesDirectoryPage() {
               <Link
                 key={circle.id}
                 href={`/circles/${circle.id}`}
-                className="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-charcoal-200 dark:border-slate-800 shadow-sm hover:border-swiggy-orange transition-all flex flex-col justify-between"
+                className="group p-5 rounded-3xl glass-card hover:border-swiggy-orange/60 transition-all flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -91,7 +91,7 @@ export default function CirclesDirectoryPage() {
         )}
       </section>
 
-      <footer className="bg-orange-50/60 dark:bg-slate-900/60 p-4 rounded-2xl border border-orange-200/40 dark:border-slate-800 flex items-center gap-3 text-xs text-charcoal-600 dark:text-slate-400">
+      <footer className="glass-card p-4 rounded-2xl flex items-center gap-3 text-xs text-charcoal-600 dark:text-zinc-400">
         <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0" />
         <p>
           Circles enforce strict RLS and membership verification. Only invited students or valid invite codes can access shared carts and CampusPool proposals.

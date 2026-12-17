@@ -119,15 +119,14 @@ export function Navbar() {
   return (
     <>
       <header
-        className={`${
-          isHome ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
-        } z-40 pointer-events-none px-3 sm:px-6 pt-3 pb-1 transition-all duration-300`}
+        className={`${isHome ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
+          } z-40 pointer-events-none px-3 sm:px-6 pt-3 pb-1 transition-all duration-300`}
       >
         <div
           className={`pointer-events-auto max-w-6xl mx-auto rounded-full px-3 sm:px-5 backdrop-blur-3xl backdrop-saturate-150 ring-1 transition-all duration-300 ${
             isHeroGlass
               ? 'bg-gradient-to-b from-white/35 via-white/20 to-white/15 dark:from-white/20 dark:via-white/12 dark:to-white/10 border border-white/50 ring-white/30 shadow-[0_8px_32px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.65)]'
-              : 'bg-gradient-to-b from-white/75 via-white/60 to-white/50 dark:from-slate-900/75 dark:via-slate-900/65 dark:to-slate-900/55 border border-white/45 dark:border-white/15 ring-black/5 dark:ring-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.4)]'
+              : 'bg-gradient-to-b from-white/80 via-white/65 to-white/55 dark:from-white/[0.08] dark:via-white/[0.04] dark:to-white/[0.02] border border-white/50 dark:border-white/[0.12] ring-black/5 dark:ring-white/[0.06] shadow-[0_10px_36px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.4)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.12)]'
           }`}
           style={{
             backdropFilter: 'blur(28px) saturate(180%)',
@@ -143,9 +142,8 @@ export function Navbar() {
                 </div>
                 <div className="flex flex-col">
                   <span
-                    className={`font-bold text-sm sm:text-base tracking-tight leading-tight transition-colors ${
-                      isHeroGlass ? 'text-[#272019]' : 'text-charcoal-900 dark:text-white'
-                    }`}
+                    className={`font-bold text-sm sm:text-base tracking-tight leading-tight transition-colors ${isHeroGlass ? 'text-[#272019]' : 'text-charcoal-900 dark:text-white'
+                      }`}
                   >
                     Campus Circles
                   </span>
@@ -164,13 +162,12 @@ export function Navbar() {
                       key={link.id}
                       href={link.href}
                       onClick={(e) => handleNavLinkClick(e, link.id, link.href)}
-                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
-                        isActive
-                          ? 'bg-swiggy-orange text-white shadow-sm'
-                          : isHeroGlass
-                            ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
-                            : 'text-charcoal-600 dark:text-slate-300 hover:text-swiggy-orange dark:hover:text-swiggy-orange hover:bg-white/50 dark:hover:bg-white/10'
-                      }`}
+                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${isActive
+                        ? 'bg-swiggy-orange text-white shadow-sm'
+                        : isHeroGlass
+                          ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
+                          : 'text-charcoal-600 dark:text-slate-300 hover:text-swiggy-orange dark:hover:text-swiggy-orange hover:bg-white/50 dark:hover:bg-white/10'
+                        }`}
                       aria-current={isActive ? 'page' : undefined}
                     >
                       <Icon className="w-4 h-4" aria-hidden="true" />
@@ -186,11 +183,10 @@ export function Navbar() {
               {/* Theme Toggle */}
               <button
                 onClick={toggleTheme}
-                className={`p-2 rounded-full transition-colors ${
-                  isHeroGlass
-                    ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
-                    : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange dark:hover:text-swiggy-orange hover:bg-white/50 dark:hover:bg-white/10'
-                }`}
+                className={`p-2 rounded-full transition-colors ${isHeroGlass
+                  ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
+                  : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange dark:hover:text-swiggy-orange hover:bg-white/50 dark:hover:bg-white/10'
+                  }`}
                 title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
                 aria-label={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
               >
@@ -207,11 +203,10 @@ export function Navbar() {
                   {activeCircle && (
                     <Link href={`/circles/${activeCircle.id}`} aria-label={`Active group cart for ${activeCircle.name}, ${activeCartCount} items`}>
                       <button
-                        className={`relative p-2 rounded-full transition-colors ${
-                          isHeroGlass
-                            ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
-                            : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange hover:bg-white/50 dark:hover:bg-white/10'
-                        }`}
+                        className={`relative p-2 rounded-full transition-colors ${isHeroGlass
+                          ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
+                          : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange hover:bg-white/50 dark:hover:bg-white/10'
+                          }`}
                       >
                         <ShoppingBag className="w-5 h-5" />
                         {activeCartCount > 0 && (
@@ -227,11 +222,10 @@ export function Navbar() {
                   <div className="relative">
                     <button
                       onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                      className={`flex items-center gap-2 group p-1 rounded-full transition-colors ${
-                        isHeroGlass
-                          ? 'hover:bg-white/30'
-                          : 'hover:bg-white/50 dark:hover:bg-white/10'
-                      }`}
+                      className={`flex items-center gap-2 group p-1 rounded-full transition-colors ${isHeroGlass
+                        ? 'hover:bg-white/30'
+                        : 'hover:bg-white/50 dark:hover:bg-white/10'
+                        }`}
                       aria-expanded={userDropdownOpen}
                       aria-haspopup="true"
                       aria-label="User menu"
@@ -324,11 +318,10 @@ export function Navbar() {
               {isAuthenticated && activeCircle && (
                 <Link href={`/circles/${activeCircle.id}`} aria-label={`Active group cart for ${activeCircle.name}, ${activeCartCount} items`}>
                   <button
-                    className={`relative p-2 rounded-full transition-colors ${
-                      isHeroGlass
-                        ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
-                        : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange'
-                    }`}
+                    className={`relative p-2 rounded-full transition-colors ${isHeroGlass
+                      ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
+                      : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange'
+                      }`}
                   >
                     <ShoppingBag className="w-5 h-5" />
                     {activeCartCount > 0 && (
@@ -342,11 +335,10 @@ export function Navbar() {
 
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className={`p-2 rounded-full transition-colors ${
-                  isHeroGlass
-                    ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
-                    : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange hover:bg-white/50 dark:hover:bg-white/10'
-                }`}
+                className={`p-2 rounded-full transition-colors ${isHeroGlass
+                  ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/30'
+                  : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange hover:bg-white/50 dark:hover:bg-white/10'
+                  }`}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-menu"
                 aria-label="Open menu"
@@ -424,11 +416,10 @@ export function Navbar() {
                         key={link.id}
                         href={link.href}
                         onClick={(e) => handleNavLinkClick(e, link.id, link.href)}
-                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                          isActive
-                            ? 'bg-swiggy-orange text-white'
-                            : 'text-charcoal-700 dark:text-slate-200 hover:bg-charcoal-50 dark:hover:bg-slate-800'
-                        }`}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
+                          ? 'bg-swiggy-orange text-white'
+                          : 'text-charcoal-700 dark:text-slate-200 hover:bg-charcoal-50 dark:hover:bg-slate-800'
+                          }`}
                         aria-current={isActive ? 'page' : undefined}
                       >
                         <Icon className="w-5 h-5" aria-hidden="true" />

@@ -167,7 +167,7 @@ export function CampusWalletWidget({ userId }: CampusWalletWidgetProps) {
   };
 
   return (
-    <div className="rounded-2xl glass-card dark:bg-slate-900 dark:border-slate-800 p-4 shadow-sm space-y-4">
+    <div className="rounded-3xl glass-card p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center text-emerald-600 font-bold text-sm">
@@ -190,7 +190,7 @@ export function CampusWalletWidget({ userId }: CampusWalletWidgetProps) {
           <span className="text-charcoal-500 dark:text-slate-400">Monthly Budget: <b>{formatPaise(config.monthly_budget_paise)}</b></span>
           <span className="font-bold text-charcoal-900 dark:text-white">Spent: {formatPaise(summary.totalSpentPaise)}</span>
         </div>
-        <div className="h-2.5 rounded-full bg-charcoal-100 dark:bg-slate-800 overflow-hidden">
+        <div className="h-2.5 rounded-full bg-charcoal-100 dark:bg-white/10 overflow-hidden">
           <div className="h-full bg-gradient-to-r from-swiggy-orange to-emerald-500 transition-all" style={{ width: `${progress}%` }} />
         </div>
         <p className="text-[11px] text-charcoal-500 dark:text-slate-400 mt-1.5 flex flex-wrap gap-x-3">
@@ -200,19 +200,19 @@ export function CampusWalletWidget({ userId }: CampusWalletWidgetProps) {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-[11px]">
-        <div className="bg-[#FAFAF8] dark:bg-slate-800 p-2.5 rounded-xl">
-          <p className="text-charcoal-500 dark:text-slate-400 font-bold uppercase tracking-wide text-[9px]">Verified Orders</p>
-          <p className="font-bold text-charcoal-900 dark:text-white">{formatPaise(summary.verifiedPaise)}</p>
+      <div className="grid grid-cols-2 gap-2.5 text-[11px]">
+        <div className="bg-white/60 dark:bg-white/[0.04] border border-charcoal-200/50 dark:border-white/10 p-3 rounded-2xl">
+          <p className="text-charcoal-500 dark:text-zinc-400 font-bold uppercase tracking-wide text-[9px]">Verified Orders</p>
+          <p className="font-bold text-charcoal-900 dark:text-white mt-0.5">{formatPaise(summary.verifiedPaise)}</p>
         </div>
-        <div className="bg-[#FAFAF8] dark:bg-slate-800 p-2.5 rounded-xl">
-          <p className="text-charcoal-500 dark:text-slate-400 font-bold uppercase tracking-wide text-[9px]">Manual / External</p>
-          <p className="font-bold text-charcoal-900 dark:text-white">{formatPaise(summary.manualPaise)}</p>
+        <div className="bg-white/60 dark:bg-white/[0.04] border border-charcoal-200/50 dark:border-white/10 p-3 rounded-2xl">
+          <p className="text-charcoal-500 dark:text-zinc-400 font-bold uppercase tracking-wide text-[9px]">Manual / External</p>
+          <p className="font-bold text-charcoal-900 dark:text-white mt-0.5">{formatPaise(summary.manualPaise)}</p>
         </div>
       </div>
 
       <form onSubmit={handleAddExpense} className="flex flex-wrap gap-2">
-        <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Expense title (e.g. Canteen Snack)" className="flex-1 min-w-[140px] px-3 py-2 text-xs rounded-xl border border-charcoal-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-charcoal-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-swiggy-orange" />
+        <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Expense title (e.g. Canteen Snack)" className="flex-1 min-w-[140px] px-3 py-2 text-xs rounded-xl border border-charcoal-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] text-charcoal-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-swiggy-orange" />
         <select value={newCategory} onChange={(e) => setNewCategory(e.target.value as FoodExpense['category'])} aria-label="Expense category" className="px-2 py-2 text-xs rounded-xl border border-charcoal-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-charcoal-900 dark:text-white">
           <option value="External">External</option>
           <option value="Campus Canteen">Canteen</option>

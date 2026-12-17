@@ -38,7 +38,7 @@ export function HowItWorks() {
   ];
 
   return (
-    <section id="how-it-works" className="py-20 bg-white dark:bg-slate-900 border-y border-charcoal-100 dark:border-slate-800 transition-colors">
+    <section id="how-it-works" className="py-20 bg-white/60 dark:bg-white/[0.02] backdrop-blur-md border-y border-charcoal-100 dark:border-white/[0.07] transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">

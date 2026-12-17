@@ -34,7 +34,7 @@ export function WhyStudentsNeed() {
   ];
 
   return (
-    <section className="py-20 bg-[#FAFAF8] dark:bg-slate-950 transition-colors">
+    <section className="py-20 bg-transparent transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
           <p className="text-xs font-bold uppercase tracking-wider text-swiggy-orange">
@@ -54,7 +54,7 @@ export function WhyStudentsNeed() {
             return (
               <div
                 key={index}
-                className="rounded-3xl bg-white dark:bg-slate-900 border border-charcoal-100 dark:border-slate-800 p-6 shadow-sm flex flex-col justify-between"
+                className="rounded-3xl glass-card p-6 flex flex-col justify-between"
               >
                 {/* Header Icon */}
                 <div className="flex items-center gap-3 mb-5">
