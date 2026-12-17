@@ -84,7 +84,6 @@ export function BestBasketDrawer({ circleId }: BestBasketDrawerProps) {
         <span className="flex items-center gap-2 font-bold text-sm text-charcoal-900 dark:text-white">
           <ShoppingBasket className="w-4 h-4 text-swiggy-orange" />
           Best Basket AI
-          <Badge variant="orange" size="sm">Deterministic • CircleMatch</Badge>
         </span>
         <span className="text-xs font-bold text-swiggy-orange">{open ? 'Hide' : 'Compare baskets'}</span>
       </button>
