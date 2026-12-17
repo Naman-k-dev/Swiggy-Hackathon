@@ -351,11 +351,11 @@ export default function DashboardPage() {
       </section>
 
       {/* Recent Order — id="orders" is the Navbar ORDERS scroll target */}
-      {recentOrder && (
-        <section id="orders" className="space-y-3 scroll-mt-20" aria-labelledby="recent-order-heading">
-          <h2 id="recent-order-heading" className="text-lg font-black text-charcoal-900 dark:text-white tracking-tight">
-            Recent Order
-          </h2>
+      <section id="orders" className="space-y-3 scroll-mt-24" aria-labelledby="recent-order-heading">
+        <h2 id="recent-order-heading" className="text-lg font-black text-charcoal-900 dark:text-white tracking-tight">
+          Orders
+        </h2>
+        {recentOrder ? (
           <Link
             href={`/circles/${recentOrder.circle_id}/orders/${recentOrder.id}`}
             className="rounded-2xl glass-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:border-white/30 dark:hover:border-white/20 transition-all"
@@ -368,28 +368,38 @@ export default function DashboardPage() {
                 <Badge variant="success" size="sm" className="text-[10px] uppercase font-bold">
                   {recentOrder.status}
                 </Badge>
-                <span className="text-xs text-charcoal-400 dark:text-slate-500">•</span>
-                <span className="text-xs text-charcoal-600 dark:text-slate-300 font-semibold">{recentOrder.circle_name}</span>
+                <span className="text-xs text-charcoal-400 dark:text-zinc-500">•</span>
+                <span className="text-xs text-charcoal-600 dark:text-zinc-300 font-semibold">{recentOrder.circle_name}</span>
               </div>
               <h4 className="font-bold text-sm text-charcoal-900 dark:text-white truncate">
                 {recentOrder.restaurant_name}
               </h4>
-              <p className="text-xs text-charcoal-500 dark:text-slate-400 truncate">
+              <p className="text-xs text-charcoal-500 dark:text-zinc-400 truncate">
                 {recentOrder.total_items_count} dishes • {recentOrder.delivery_location}
               </p>
             </div>
-            <div className="flex items-center gap-3 sm:justify-end border-t sm:border-t-0 pt-3 sm:pt-0 border-charcoal-100 dark:border-slate-800">
+            <div className="flex items-center gap-3 sm:justify-end border-t sm:border-t-0 pt-3 sm:pt-0 border-charcoal-100 dark:border-white/10">
               <div className="text-right">
-                <p className="text-xs text-charcoal-500 dark:text-slate-400">Your Share</p>
+                <p className="text-xs text-charcoal-500 dark:text-zinc-400">Your Share</p>
                 <p className="text-base font-black text-charcoal-900 dark:text-white">
                   {formatPaise(recentOrder.total_paise)}
                 </p>
               </div>
-              <History className="w-5 h-5 text-charcoal-400 dark:text-slate-500" />
+              <History className="w-5 h-5 text-charcoal-400 dark:text-zinc-400" />
             </div>
           </Link>
-        </section>
-      )}
+        ) : (
+          <div className="rounded-3xl glass-card p-6 text-center space-y-2">
+            <div className="w-11 h-11 rounded-2xl glass-pill text-swiggy-orange flex items-center justify-center mx-auto">
+              <ShoppingBag className="w-5 h-5" />
+            </div>
+            <h3 className="font-bold text-sm text-charcoal-900 dark:text-white">No Orders Yet</h3>
+            <p className="text-xs text-charcoal-500 dark:text-zinc-400 max-w-sm mx-auto">
+              Join or create a circle and place a group order to track live status and bill splits here.
+            </p>
+          </div>
+        )}
+      </section>
 
       {/* Cloud Migration Notice */}
       {supabaseSchemaStatus === 'migrations_missing' && !isDemoMode && (
