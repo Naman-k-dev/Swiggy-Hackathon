@@ -37,6 +37,17 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('home');
+  const [scrolled, setScrolled] = useState(false);
+
+  const isHome = pathname === '/';
+  const isHeroGlass = isHome && !scrolled;
+
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   React.useEffect(() => {
     const updateActiveTab = () => {
@@ -107,17 +118,29 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 transition-colors">
+      <header
+        className={`${
+          isHome ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
+        } z-40 backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 ${
+          isHeroGlass
+            ? 'bg-white/15 dark:bg-white/10 border-b border-white/25 shadow-[0_4px_24px_-6px_rgba(0,0,0,0.08)]'
+            : 'bg-white/45 dark:bg-slate-950/45 border-b border-white/30 dark:border-white/10 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.1)]'
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-14">
             {/* Brand Logo */}
             <div className="flex items-center gap-3">
               <Link href="/dashboard" className="flex items-center gap-2 group">
-                <div className="w-8 h-8 rounded-lg bg-swiggy-orange flex items-center justify-center text-white font-black text-lg transition-transform group-hover:scale-105">
+                <div className="w-8 h-8 rounded-lg bg-swiggy-orange flex items-center justify-center text-white font-black text-lg shadow-sm transition-transform group-hover:scale-105">
                   S
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-bold text-base text-charcoal-900 dark:text-white tracking-tight leading-tight">
+                  <span
+                    className={`font-bold text-base tracking-tight leading-tight transition-colors ${
+                      isHeroGlass ? 'text-[#272019]' : 'text-charcoal-900 dark:text-white'
+                    }`}
+                  >
                     Campus Circles
                   </span>
                 </div>
@@ -138,7 +161,9 @@ export function Navbar() {
                       className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
                         isActive
                           ? 'bg-swiggy-orange text-white shadow-sm'
-                          : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange dark:hover:text-swiggy-orange hover:bg-charcoal-50 dark:hover:bg-slate-800'
+                          : isHeroGlass
+                            ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/25'
+                            : 'text-charcoal-600 dark:text-slate-300 hover:text-swiggy-orange dark:hover:text-swiggy-orange hover:bg-white/40 dark:hover:bg-white/10'
                       }`}
                       aria-current={isActive ? 'page' : undefined}
                     >
@@ -155,7 +180,11 @@ export function Navbar() {
               {/* Theme Toggle */}
               <button
                 onClick={toggleTheme}
-                className="p-2 rounded-xl text-charcoal-400 dark:text-slate-500 hover:text-swiggy-orange dark:hover:text-swiggy-orange hover:bg-charcoal-100 dark:hover:bg-slate-800 transition-colors"
+                className={`p-2 rounded-xl transition-colors ${
+                  isHeroGlass
+                    ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/25'
+                    : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange dark:hover:text-swiggy-orange hover:bg-white/40 dark:hover:bg-white/10'
+                }`}
                 title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
                 aria-label={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} Mode`}
               >
@@ -171,7 +200,13 @@ export function Navbar() {
                   {/* Active Group Cart */}
                   {activeCircle && (
                     <Link href={`/circles/${activeCircle.id}`} aria-label={`Active group cart for ${activeCircle.name}, ${activeCartCount} items`}>
-                      <button className="relative p-2 text-charcoal-400 dark:text-slate-500 hover:text-swiggy-orange hover:bg-charcoal-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
+                      <button
+                        className={`relative p-2 rounded-xl transition-colors ${
+                          isHeroGlass
+                            ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/25'
+                            : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange hover:bg-white/40 dark:hover:bg-white/10'
+                        }`}
+                      >
                         <ShoppingBag className="w-5 h-5" />
                         {activeCartCount > 0 && (
                           <span className="absolute -top-1 -right-1 bg-swiggy-orange text-white text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center">
@@ -186,7 +221,11 @@ export function Navbar() {
                   <div className="relative">
                     <button
                       onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                      className="flex items-center gap-2 group p-1.5 rounded-xl hover:bg-charcoal-100 dark:hover:bg-slate-800 transition-colors"
+                      className={`flex items-center gap-2 group p-1.5 rounded-xl transition-colors ${
+                        isHeroGlass
+                          ? 'hover:bg-white/25'
+                          : 'hover:bg-white/40 dark:hover:bg-white/10'
+                      }`}
                       aria-expanded={userDropdownOpen}
                       aria-haspopup="true"
                       aria-label="User menu"
@@ -204,7 +243,7 @@ export function Navbar() {
                     </button>
 
                     {userDropdownOpen && (
-                      <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-slate-900 shadow-xl border border-slate-100 dark:border-slate-800 p-2 z-50">
+                      <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl shadow-xl border border-white/30 dark:border-white/10 p-2 z-50">
                         <div className="px-3 py-2 border-b border-slate-50 dark:border-slate-800">
                           <p className="font-bold text-sm text-charcoal-900 dark:text-white truncate">{currentUser.full_name}</p>
                           <p className="text-xs text-charcoal-400 dark:text-slate-500 truncate">{currentUser.college}</p>
@@ -272,7 +311,13 @@ export function Navbar() {
             <div className="flex md:hidden items-center gap-2">
               {isAuthenticated && activeCircle && (
                 <Link href={`/circles/${activeCircle.id}`} aria-label={`Active group cart for ${activeCircle.name}, ${activeCartCount} items`}>
-                  <button className="relative p-2 text-charcoal-400 dark:text-slate-500 hover:text-swiggy-orange rounded-xl">
+                  <button
+                    className={`relative p-2 rounded-xl transition-colors ${
+                      isHeroGlass
+                        ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/25'
+                        : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange'
+                    }`}
+                  >
                     <ShoppingBag className="w-5 h-5" />
                     {activeCartCount > 0 && (
                       <span className="absolute -top-1 -right-1 bg-swiggy-orange text-white text-[8px] font-black w-5 h-5 rounded-full flex items-center justify-center">
@@ -285,7 +330,11 @@ export function Navbar() {
 
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 text-charcoal-400 dark:text-slate-500 hover:text-swiggy-orange rounded-xl hover:bg-charcoal-100 dark:hover:bg-slate-800 transition-colors"
+                className={`p-2 rounded-xl transition-colors ${
+                  isHeroGlass
+                    ? 'text-[#272019]/80 hover:text-[#272019] hover:bg-white/25'
+                    : 'text-charcoal-500 dark:text-slate-400 hover:text-swiggy-orange hover:bg-white/40 dark:hover:bg-white/10'
+                }`}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-menu"
                 aria-label="Open menu"
@@ -298,7 +347,7 @@ export function Navbar() {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div id="mobile-menu" className="md:hidden border-t border-charcoal-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-3 pb-6 space-y-3 shadow-2xl" role="navigation" aria-label="Mobile menu">
+          <div id="mobile-menu" className="md:hidden border-t border-white/25 dark:border-white/10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl px-4 pt-3 pb-6 space-y-3 shadow-2xl" role="navigation" aria-label="Mobile menu">
             {isAuthenticated && currentUser ? (
               <div className="flex items-center justify-between p-3 bg-charcoal-50 dark:bg-slate-800 rounded-2xl">
                 <div className="flex items-center gap-3">
