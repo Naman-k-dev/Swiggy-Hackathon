@@ -1447,9 +1447,9 @@ CREATE TABLE IF NOT EXISTS public.circle_join_requests (
   reviewed_by UUID,
   reviewed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-  CONSTRAINT unique_pending_request UNIQUE (circle_id, user_id, status) WHERE (status = 'pending')
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
+CREATE UNIQUE INDEX IF NOT EXISTS unique_pending_request ON public.circle_join_requests (circle_id, user_id) WHERE (status = 'pending');
 
 -- 4. USER BLOCKS (Safety)
 CREATE TABLE IF NOT EXISTS public.user_blocks (
