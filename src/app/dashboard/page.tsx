@@ -156,49 +156,21 @@ export default function DashboardPage() {
           <h1 className="text-2xl sm:text-3xl font-black text-charcoal-900 dark:text-white tracking-tight">
             Welcome back, {currentUser.full_name.split(' ')[0]} 👋
           </h1>
+          <p className="text-xs sm:text-sm text-charcoal-500 dark:text-zinc-400 mt-1">
+            Create a circle with friends, order into one shared cart, and split bills automatically.
+          </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPilotLabOpen(true)}
-            className="glass-pill text-swiggy-orange hover:bg-orange-500/10 rounded-full gap-1.5 text-xs font-bold h-9 px-3.5"
-            title="Campus Pilot Lab — Student Empirical Research & Telemetry"
-          >
-            <FlaskConical className="w-3.5 h-3.5 text-swiggy-orange" />
-            <span>Pilot Lab</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleImportDemo}
-            className="glass-pill text-swiggy-orange hover:bg-orange-500/10 rounded-full gap-1.5 text-xs font-bold h-9 px-3.5"
-            title="Pre-populate mock campus squads and active carts for judging"
-          >
-            {demoLoadedMsg ? (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="text-emerald-600 dark:text-emerald-400">Loaded!</span>
-              </>
-            ) : (
-              <>
-                <Database className="w-3.5 h-3.5 text-swiggy-orange" />
-                <span>{hasDemoData ? 'Reload Demo' : 'Import Demo'}</span>
-              </>
-            )}
-          </Button>
-
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setJoinModalOpen(true)}
-            className="glass-pill text-charcoal-700 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10 rounded-full gap-1.5 text-xs font-bold h-9 px-3.5"
+            className="glass-pill text-charcoal-700 dark:text-zinc-200 hover:bg-white/60 dark:hover:bg-white/10 rounded-full gap-1.5 text-xs font-bold h-9 px-4"
           >
             <KeyRound className="w-3.5 h-3.5 text-charcoal-500 dark:text-zinc-400" />
-            <span>Join Circle</span>
+            <span>Join with Code</span>
           </Button>
 
           <Link href="/circles/create">

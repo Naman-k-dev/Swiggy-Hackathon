@@ -32,7 +32,7 @@ export default function RootLayout({
         <link rel="preload" href="/campus3d/slider.js" as="script" />
       </head>
       <body
-        className="antialiased min-h-screen flex flex-col bg-[#F7F6F3] dark:bg-[#06070B] text-charcoal-900 dark:text-zinc-100 selection:bg-swiggy-light selection:text-swiggy-orange transition-colors relative overflow-x-hidden"
+        className="antialiased min-h-screen flex flex-col bg-[#F7F6F3] dark:bg-[#0f1117] text-charcoal-900 dark:text-zinc-100 selection:bg-swiggy-light selection:text-swiggy-orange transition-colors relative overflow-x-hidden"
         style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif' }}
       >
         {/* Ambient Obsidian & Warm Light Backdrop */}

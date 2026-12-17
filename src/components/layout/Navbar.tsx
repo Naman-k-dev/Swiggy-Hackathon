@@ -125,8 +125,8 @@ export function Navbar() {
         <div
           className={`pointer-events-auto max-w-6xl mx-auto rounded-full px-3 sm:px-5 backdrop-blur-3xl backdrop-saturate-150 ring-1 transition-all duration-300 ${
             isHeroGlass
-              ? 'bg-gradient-to-b from-white/35 via-white/20 to-white/15 dark:from-black/45 dark:via-black/35 dark:to-black/30 border border-white/50 dark:border-white/20 ring-white/30 shadow-[0_8px_32px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.65)]'
-              : 'bg-gradient-to-b from-white/80 via-white/65 to-white/55 dark:from-zinc-950/90 dark:via-[#08090e]/88 dark:to-black/85 border border-white/50 dark:border-white/[0.1] ring-black/5 dark:ring-white/[0.04] shadow-[0_10px_36px_rgba(0,0,0,0.14),inset_0_1px_1px_rgba(255,255,255,0.4)] dark:shadow-[0_14px_44px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]'
+              ? 'bg-gradient-to-b from-white/45 via-white/30 to-white/20 border border-white/60 ring-white/35 shadow-[0_8px_32px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)]'
+              : 'bg-gradient-to-b from-white/85 via-white/70 to-white/60 dark:from-zinc-900/75 dark:via-zinc-900/65 dark:to-zinc-950/75 border border-white/55 dark:border-white/15 ring-black/5 dark:ring-white/[0.06] shadow-[0_10px_36px_rgba(0,0,0,0.12),inset_0_1px_1px_rgba(255,255,255,0.45)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.1)]'
           }`}
           style={{
             backdropFilter: 'blur(28px) saturate(180%)',
