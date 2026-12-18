@@ -37,9 +37,9 @@ export function Footer() {
         </div>
 
         <div className="mt-6 pt-5 border-t border-charcoal-800 dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between text-[11px] text-zinc-400 gap-3">
-          <p>© 2026 Swiggy Campus Circles • Simulated orders only</p>
+          <p>© 2026 Swiggy Campus Circles • Team: <span className="text-zinc-200 font-semibold">CSE Lunch Squad</span> • Simulated orders only</p>
           <p className="flex items-center gap-1">
-            Built for college students with <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
+            Built by CSE Lunch Squad with <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
           </p>
         </div>
       </div>
